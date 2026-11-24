@@ -421,7 +421,7 @@ body {
 }
 
 
-/* 口径说明:告知阈值按球员全年累计判定,选单届时退化为该届值 */
+/* 口径说明:告知阈值按球员本赛季累计判定,选单届时退化为该届值 */
 
 .filter-hint {
     font-size: 11.5px;
@@ -465,7 +465,7 @@ body {
 }
 
 
-/* 快捷 chip 上的口径角标:全年口径(金) / 单届口径(青) */
+/* 快捷 chip 上的口径角标:本赛季口径(金) / 单届口径(青) */
 
 .chip-scope {
     display: inline-block;
@@ -1361,6 +1361,102 @@ body {
 }
 
 
+/* 并列纪录卡:虚线金边 + 角标,与单人保持卡一眼区分;整卡不可点。
+   ⚠️ 用 .record-card.record-tie 双类选择器:下方「苍穹氛围层」的 .record-card
+   也设了 border-color(紫色),单类 .record-tie 同特异性会被它按文档序覆盖。 */
+
+.record-card.record-tie {
+    border-style: dashed;
+    border-color: rgba(253, 185, 39, .55);
+}
+
+.rc-tie-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold);
+    background: rgba(253, 185, 39, .12);
+    border: 1px solid rgba(253, 185, 39, .4);
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+.rc-ties {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.rc-tie-name {
+    font-weight: 600;
+}
+
+.rc-tie-dot {
+    color: var(--text-dim);
+}
+
+
+/* 领先第二名的差距:含金量参照,刻意弱化 */
+
+.rc-gap {
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: .5px;
+}
+
+
+/* 纪录殿堂口径横幅:单赛季/单届筛选下置顶提示,含一键回全量入口 */
+
+.records-scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.rs-label {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.rs-hint {
+    color: var(--orange);
+}
+
+.rs-btn {
+    margin-left: auto;
+    background: rgba(253, 185, 39, .1);
+    border: 1px solid rgba(253, 185, 39, .45);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+.rs-btn:hover {
+    background: rgba(253, 185, 39, .22);
+}
+
+
 /* 分布面板 */
 
 .dist-panel {
@@ -1720,21 +1816,14 @@ body {
 }
 
 
-/* 系列结构条按主页三色语义:S=金 / Q=紫 / L=红 */
+/* 系列结构条配色由数据侧 series.tone 驱动(变量表见「赛事系列配色」一节)。
+   新增系列无需改这里;未标注 tone 时沿用上面的默认金紫渐变。
+   ⚠️ --_grad 必须带兜底值:一旦 class 拼错(如误用系列 key 的 sf-S,历史真踩过),
+   无兜底会让 background 整条失效 → 条形图透明但轨道还在,肉眼看不出是 bug。 */
 
-.ops-series-fill.sf-S {
-    background: var(--gradient-gold);
-    box-shadow: 0 0 10px rgba(253, 185, 39, .4);
-}
-
-.ops-series-fill.sf-Q {
-    background: var(--gradient-purple);
-    box-shadow: 0 0 10px rgba(124, 58, 153, .45);
-}
-
-.ops-series-fill.sf-L {
-    background: var(--gradient-fire);
-    box-shadow: 0 0 10px rgba(201, 8, 42, .4);
+.ops-series-fill[class*="sf-"] {
+    background: var(--_grad, linear-gradient(90deg, var(--purple-light), var(--gold)));
+    box-shadow: 0 0 10px var(--_glow, rgba(253, 185, 39, .4));
 }
 
 .ops-series-share {
@@ -3825,52 +3914,105 @@ body {
 }
 
 
-/* --- 9. 赛事系列三色语义:与主页 S=金 / Q=紫 / L=红 完全一致 --- */
+/* --- 9. 赛事系列配色:tone token 单一真源 ---
+   数据侧 source-data.json 的 series.tone  →  CSS 类 .sb-<tone> / .sf-<tone>
+   ⚠️ 新增赛事系列:优先复用已有 tone(gold/purple/fire/cyan/green/orange/red);
+      确实需要新配色,只需在下面「tone 变量表」加一行,HTML 与数据工具零改动。
+   旧写法按系列 key 硬编码(.sb-S/.sb-Q/.sb-L),每加一个系列就得改一次 CSS + JS,已废弃。 */
+
+.sb-gold,
+.sf-gold {
+    --_grad: var(--gradient-gold);
+    --_glow: rgba(253, 185, 39, .4);
+    --_on: var(--purple);
+    --_soft: rgba(253, 185, 39, .14);
+    --_ink: var(--gold);
+    --_edge: rgba(253, 185, 39, .6);
+}
+
+.sb-purple,
+.sf-purple {
+    --_grad: var(--gradient-purple);
+    --_glow: rgba(124, 58, 153, .5);
+    --_on: var(--gold);
+    --_soft: rgba(85, 37, 131, .28);
+    --_ink: #d9b8f5;
+    --_edge: rgba(124, 58, 153, .75);
+}
+
+.sb-fire,
+.sf-fire {
+    --_grad: var(--gradient-fire);
+    --_glow: rgba(201, 8, 42, .45);
+    --_on: #fff;
+    --_soft: rgba(201, 8, 42, .2);
+    --_ink: #ff9d9d;
+    --_edge: rgba(201, 8, 42, .65);
+}
+
+.sb-cyan,
+.sf-cyan {
+    --_grad: linear-gradient(135deg, #06b6d4 0%, #67e8f9 100%);
+    --_glow: rgba(6, 182, 212, .4);
+    --_on: #063b46;
+    --_soft: rgba(6, 182, 212, .16);
+    --_ink: #7dd3fc;
+    --_edge: rgba(6, 182, 212, .55);
+}
+
+.sb-green,
+.sf-green {
+    --_grad: linear-gradient(135deg, #22c55e 0%, #86efac 100%);
+    --_glow: rgba(34, 197, 94, .4);
+    --_on: #0b3d1f;
+    --_soft: rgba(34, 197, 94, .16);
+    --_ink: #86efac;
+    --_edge: rgba(34, 197, 94, .55);
+}
+
+.sb-orange,
+.sf-orange {
+    --_grad: linear-gradient(135deg, #f97316 0%, #fdba74 100%);
+    --_glow: rgba(249, 115, 22, .4);
+    --_on: #4a1d00;
+    --_soft: rgba(249, 115, 22, .16);
+    --_ink: #fdba74;
+    --_edge: rgba(249, 115, 22, .55);
+}
+
+.sb-red,
+.sf-red {
+    --_grad: linear-gradient(135deg, #ef4444 0%, #fca5a5 100%);
+    --_glow: rgba(239, 68, 68, .4);
+    --_on: #fff;
+    --_soft: rgba(239, 68, 68, .16);
+    --_ink: #ff9d9d;
+    --_edge: rgba(239, 68, 68, .55);
+}
+
+
+/* 兜底:未标注 tone 的徽章沿用紫色(与历史默认完全一致) */
 
 .season-badge {
-    background: var(--gradient-purple);
-    box-shadow: 0 0 10px rgba(85, 37, 131, .4);
-}
-
-.season-badge.sb-S {
-    background: var(--gradient-gold);
-    color: var(--purple);
-    box-shadow: 0 0 10px rgba(253, 185, 39, .4);
-}
-
-.season-badge.sb-Q {
-    background: var(--gradient-purple);
-    color: var(--gold);
-    box-shadow: 0 0 10px rgba(124, 58, 153, .5);
-}
-
-.season-badge.sb-L {
-    background: var(--gradient-fire);
-    color: #fff;
-    box-shadow: 0 0 10px rgba(201, 8, 42, .45);
+    background: var(--_grad, var(--gradient-purple));
+    box-shadow: 0 0 10px var(--_glow, rgba(85, 37, 131, .4));
 }
 
 
-/* 分组标题行的届次徽章同步三色。
-   注意:模板复用 badgeSeriesClass(),产出的是 sb-S/sb-Q/sb-L,
-   这里必须写 .sg-badge.sb-* 才匹配得上(不是 sg-S)。 */
+/* 前景色只在带 tone 时覆盖,避免影响 .season-badge 基础定义里的默认文字色 */
 
-.sg-badge.sb-S {
-    background: rgba(253, 185, 39, .14);
-    color: var(--gold);
-    border-color: rgba(253, 185, 39, .6);
+.season-badge[class*="sb-"] {
+    color: var(--_on);
 }
 
-.sg-badge.sb-Q {
-    background: rgba(85, 37, 131, .28);
-    color: #d9b8f5;
-    border-color: rgba(124, 58, 153, .75);
-}
 
-.sg-badge.sb-L {
-    background: rgba(201, 8, 42, .2);
-    color: #ff9d9d;
-    border-color: rgba(201, 8, 42, .65);
+/* 分组标题行的届次徽章:同一套 tone 变量,描边+半透明底(模板复用 badgeSeriesClass())。
+   同样只在带 tone 时覆盖,无 tone 的 .sg-badge 保持基础样式。 */
+
+.sg-badge[class*="sb-"] {
+    background: var(--_soft);
+    color: var(--_ink);
+    border-color: var(--_edge);
 }
 
 
