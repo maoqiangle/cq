@@ -1,0 +1,1073 @@
+/* ============================================================
+   mobile.css —— 移动端 / 窄屏适配层(上线前补丁)
+   ------------------------------------------------------------
+   为什么单独成文件:
+     不改动 match-data.css / style.css 的任何既有规则,只在
+     @media (max-width: 768px) 里覆盖(与两页既有断点一致)。
+     回滚 = 删掉页面里那一行 <link rel="stylesheet" href="mobile.css">。
+
+   类名核对(已用脚本从 HTML+CSS 交叉验证,避免写出死规则):
+     · 数据中心弹窗  .modal-overlay > .modal-card · .import-overlay > .import-modal
+     · 粘性列        .data-table th/td:nth-child(1|2)(基础样式 left:68px,无 .sticky-col 类)
+     · 首页导航      .navbar > .nav-container > .nav-quick-links(+ 未被使用的 .nav-toggle)
+   ------------------------------------------------------------
+   iOS 三件套:
+     1. 表单控件 font-size ≥ 16px,否则聚焦时整页被放大且无法缩回
+     2. viewport-fit=cover + env(safe-area-inset-*) 避开刘海与手势条
+     3. 触控目标 ≥ 44×44px
+   ============================================================ */
+
+
+/* ===== §0 全局基线 =====
+   断点外只放「对桌面端零视觉影响」或「桌面端同样是 bug」的规则,
+   凡会改变桌面布局的(触控尺寸、字号、滚动条粗细)一律收进方法作业域内,
+   避免为了移动端上线而顺手改坏已验收的电脑端视觉。
+   ============================================================ */
+
+ :root {
+    /* 顶部导航实高:数据中心 .data-nav 为 sticky,表头吸顶要让位给它
+       (脚本实测后覆盖;此处只是兜底值) */
+    --header-offset: 52px;
+    /* 粘性首列实测宽度,由脚本写入;缺值时与基础样式 left:68px 一致 */
+    --sticky-col-w: 68px;
+}
+
+
+/* iOS 默认点击高亮是灰白方块,会盖住深色卡片的渐变质感(桌面端无视觉变化) */
+
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    /* 关掉 iOS 按字号自动微调,否则 clamp 后的栅格会错位 */
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    /* 顶/底回弹交给页面,不与表格横向滚动抢手势 */
+    overscroll-behavior-y: contain;
+    /* 刻意不写 overflow-x:hidden:
+       ① 它会把真溢出藏起来(内容被裁且用户永远够不着),
+       ② 让 html 变成滚动容器,可能干扰 thead 的 sticky 参照系。
+       溢出源逐个修:柱状图 / 页签 / 明细表都在自己的 overflow-x:auto 里滚。 */
+}
+
+
+/* 弹窗打开时锁背景滚动(桌面端同样合理,且不改变布局) */
+
+body.modal-open {
+    overflow: hidden;
+}
+
+
+/* ★ 桌面端同样受益的真 bug 修复:详见下方 §5 注释
+   (表头吸顶失效的根因与视口宽度无关,故不放进断点) */
+
+.data-table-wrap {
+    overflow-y: clip;
+    overscroll-behavior-x: contain;
+}
+
+.data-table thead th {
+    top: var(--header-offset, 0px);
+}
+
+
+/* ===== §0b 移动端基线(会改布局,故收在断点内) ===== */
+
+@media (max-width: 768px) {
+    /* 表单控件统一 16px:低于 16px 时 iOS Safari 聚焦会自动放大整页且收不回去。
+       必须逐个点名带 class 的控件 —— style.css 里 .honor-search 等写的是
+       0.9rem,类选择器特异性高于裸 input 元素选择器,不点名压不住。 */
+    input,
+    textarea,
+    select,
+    .filter-select,
+    .filter-input,
+    .filter-input-xs,
+    .tc-input,
+    .fp-search,
+    .honor-search,
+    .page-size {
+        font-size: 16px;
+    }
+    /* 触控目标 ≥ 44px:小按钮 / 分页 / 页签在手指下难点准 */
+    button,
+    .filter-btn,
+    .page-btn,
+    .tab-btn,
+    .mode-btn,
+    .rs-btn,
+    .tc-btn,
+    .btn-clear,
+    .btn-reset,
+    .btn-export,
+    .btn-danger,
+    .btn-import-confirm,
+    .btn-import-cancel,
+    .nav-back,
+    .nav-tool,
+    .nav-import,
+    .cq-back-top,
+    .fp-toggle,
+    .honor-filter-btn,
+    .quick-link {
+        min-height: 44px;
+    }
+    /* 修正上面那条带来的副作用:
+       match-data.css 里 .data-nav 是 `flex-wrap:nowrap; align-items:center`,
+       把按钮抬到 44px 后会上下各溢出 7px,顶部被裁掉 —— 实测 320/360px 下
+       .nav-import 可见高度只剩 22px,「导入数据」这个主入口几乎看不见。
+       改 flex-start 并补回等量上边距,8项落进导航条内。
+       (特异性 .data-nav .nav-import 高于 .data-nav button,能覆盖) */
+    .data-nav {
+        align-items: flex-start;
+    }
+    .data-nav .nav-back,
+    .data-nav .nav-import,
+    .data-nav .nav-tool,
+    .data-nav .nav-title {
+        margin-top: 7px;
+    }
+    /* 安全区:悬浮元素避开 iOS 手势条 / 刘海(需 viewport-fit=cover)。
+       用 max() 保留原值兜底:env() 为 0 时结果与基础样式一致,
+       不支持 env() 的浏览器也会整条丢弃、回退到原值。 */
+    .cq-back-top {
+        bottom: max(26px, calc(env(safe-area-inset-bottom) + 20px));
+        right: max(26px, calc(env(safe-area-inset-right) + 20px));
+    }
+    /* ---- 实测漏网的触控目标(上面那份清单没覆盖到的) ----
+       探针在 320/375/414px 量到:
+         .nav-logo-cq 30x30 · .btn-clear 30宽 · .tc-btn 26x26
+         .board-row 38/30高 · .cq-footer-link 52x17(inline) · #honorSearch 42高
+       全部靠 padding / min-height 扩到 44,不改视觉尺寸。 */
+    .nav-logo-cq {
+        /* logo 图本身保持 30px,用透明 padding 把可点区域撑到 44x44 */
+        padding: 7px;
+        margin: -7px;
+        min-height: 44px;
+    }
+    .btn-clear {
+        width: 44px;
+    }
+    .tc-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 16px;
+    }
+    .tc-label,
+    .tc-suffix {
+        font-size: 12px;
+    }
+    .threshold-ctl {
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .board-row {
+        min-height: 44px;
+        padding: 10px 6px;
+    }
+    .cq-footer-link {
+        display: inline-block;
+        padding: 12px 8px;
+        line-height: 20px;
+    }
+    .honor-search,
+    #honorSearch {
+        min-height: 44px;
+    }
+    /* toast 位置交给 match-data.css 自带的 ≤768 / ≤480 两段,
+       此处不再重复声明(写在 §0b 会被后面的 768 块整块覆盖,是死规则) */
+    /* 细滚动条在触屏上等于不存在,加粗到 12px 让手指能拖 */
+    .data-table-wrap::-webkit-scrollbar {
+        height: 12px;
+    }
+    .data-table-wrap::-webkit-scrollbar-thumb {
+        background: rgba(253, 185, 39, 0.42);
+        border-radius: 6px;
+    }
+}
+
+
+/* ============================================================
+   §1 首页导航(index.html)
+   ------------------------------------------------------------
+   实测缺陷:style.css 里的移动端规则挂在 .nav-menu 上,而 DOM 实际
+   用 .nav-quick-links;.nav-toggle 既是 0×0 也没有任何 JS 绑定
+   → 手机上导航项挤压溢出,数据入口差点不可达。
+
+   渐进增强策略(JS 失效也不会丢导航):
+     · 默认:把 .nav-quick-links 做成可横向惯性滑动的胶囊条 → 全部可达;
+     · 脚本给 .navbar 加 .nav-js 后,才启用「汉堡 + 覆盖式抽屉」;
+     · 抽屉用 max-height 过渡,不用 display:none,避免展开无动画。
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .nav-container {
+        position: relative;
+        padding: 8px calc(env(safe-area-inset-right) + 12px) 8px calc(env(safe-area-inset-left) + 12px);
+        gap: 10px;
+    }
+    .nav-logo {
+        font-size: 1.05rem;
+        flex: 0 0 auto;
+        min-height: 44px;
+    }
+    /* --- 无 JS 兜底:横向滑动胶囊条 --- */
+    .nav-quick-links {
+        gap: 6px;
+        margin-left: 0;
+        /* style.css 基础规则写死 flex-shrink:0,不覆盖的话胶囊条保持内容宽
+           (375px 实测 412px)整体溢出视口,横滑根本不会触发,「联系」永远
+           露不出来 —— 兜底通道自己得先能被滚。同族缺陷详见 §10 表格第 3 行 */
+        flex-shrink: 1;
+        min-width: 0;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .nav-quick-links::-webkit-scrollbar {
+        display: none;
+    }
+    .quick-link {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 9px 12px;
+        font-size: .78rem;
+        white-space: nowrap;
+    }
+    /* --- 有 JS:启用汉堡 + 抽屉 --- */
+    .navbar.nav-js .nav-toggle {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        margin-left: auto;
+        padding: 10px;
+        cursor: pointer;
+        border-radius: 10px;
+        border: 1px solid rgba(253, 185, 39, 0.28);
+        background: rgba(253, 185, 39, 0.08);
+    }
+    .navbar.nav-js .nav-toggle span {
+        display: block;
+        width: 18px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--lakers-gold, #fdb927);
+        transition: transform .25s ease, opacity .2s ease;
+    }
+    /* 展开时三线变 X */
+    .navbar.nav-js .nav-toggle.open span:nth-child(1) {
+        transform: translateY(6px) rotate(45deg);
+    }
+    .navbar.nav-js .nav-toggle.open span:nth-child(2) {
+        opacity: 0;
+    }
+    .navbar.nav-js .nav-toggle.open span:nth-child(3) {
+        transform: translateY(-6px) rotate(-45deg);
+    }
+    .navbar.nav-js .nav-quick-links {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        margin: 0;
+        padding: 0 12px;
+        overflow: hidden;
+        max-height: 0;
+        background: rgba(10, 10, 15, 0.98);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid transparent;
+        transition: max-height .28s ease, padding .28s ease, border-color .28s ease;
+    }
+    .navbar.nav-js .nav-quick-links.open {
+        max-height: min(70vh, calc(100dvh - 56px));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 10px 12px 14px;
+        border-bottom-color: rgba(253, 185, 39, 0.28);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+    .navbar.nav-js .quick-link {
+        width: 100%;
+        text-align: center;
+        white-space: normal;
+    }
+}
+
+
+/* ============================================================
+   §2 首页各区块(index.html)
+   真实类名:hero-title / hero-subtitle / hero-stats / stat-number
+            section-title / section-desc / tournament-grid ...
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .container {
+        padding: 0 14px;
+    }
+    /* ---- Hero ---- */
+    .hero {
+        padding-top: 84px;
+        padding-bottom: 44px;
+        min-height: auto;
+    }
+    .hero-content {
+        padding: 0 2px;
+    }
+    .hero-title {
+        font-size: clamp(2rem, 9.6vw, 3.1rem);
+        line-height: 1.14;
+        margin-bottom: 12px;
+    }
+    .hero-subtitle {
+        font-size: clamp(.95rem, 4.4vw, 1.3rem);
+        margin-bottom: 12px;
+    }
+    .hero-stats {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .stat-item {
+        padding: 10px 14px;
+        flex: 1 1 42%;
+    }
+    .stat-number {
+        font-size: clamp(1.35rem, 6.8vw, 2rem);
+    }
+    .stat-label {
+        font-size: .7rem;
+        letter-spacing: .04em;
+    }
+    /* 徽标是纯装饰,手机上让位给正文 */
+    .badge-emblem,
+    .logo-container {
+        transform: scale(.82);
+    }
+    /* ---- 区块标题 ---- */
+    .section-title {
+        font-size: clamp(1.3rem, 6vw, 2rem);
+        margin-bottom: 8px;
+    }
+    .section-desc {
+        font-size: .85rem;
+        margin-bottom: 22px;
+    }
+    /* ---- 组织架构 / 精神 / 联系:栅格收单列 ---- */
+    .structure-content,
+    .spirit-grid,
+    .contact-grid,
+    .about-content {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .organ-box,
+    .spirit-item,
+    .contact-card,
+    .president-card {
+        padding: 18px 16px;
+    }
+    .member-chip {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: .8rem;
+    }
+    /* ---- 赛事 / 视频 / 荣誉卡片墙 ---- */
+    .tournament-grid {
+        /* 3 列在手机上每列不足 110px,徽标和文字一起被压扁 */
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+        gap: 12px;
+    }
+    .tournament-card {
+        padding: 18px 12px;
+    }
+    .tournament-icon {
+        font-size: 2rem;
+    }
+    .video-tabs,
+    .honor-tabs-card {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .tab-btn {
+        padding: 10px 16px;
+        font-size: .85rem;
+    }
+    /* 荣誉表:保留横向滚动,但收紧内边距,行不折字 */
+    .honor-table-wrapper,
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+    .honor-table {
+        font-size: .78rem;
+    }
+    .honor-table th,
+    .honor-table td {
+        padding: 9px 8px;
+        white-space: nowrap;
+    }
+    .honor-search {
+        width: 100%;
+    }
+    .douyin-cta-card,
+    .contact-cta {
+        padding: 20px 16px;
+    }
+    .video-list {
+        gap: 8px;
+    }
+    .video-directory {
+        padding: 14px;
+    }
+    /* ---- 返回顶部:避开 iOS 手势条 ---- */
+    .back-to-top {
+        bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px));
+        right: max(16px, calc(env(safe-area-inset-right) + 12px));
+        width: 44px;
+        height: 44px;
+    }
+    .footer {
+        padding-bottom: calc(env(safe-area-inset-bottom) + 22px);
+    }
+}
+
+
+/* ============================================================
+   §3 数据中心:顶部导航 / Hero(match-data.html)
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .data-nav {
+        padding: 8px 12px;
+        gap: 8px;
+        /* 供 JS 实测高度,写入 --header-offset(表头吸顶偏移) */
+        min-height: 48px;
+    }
+    /* 标题曾被硬裁成「苍穹赛事数据中」(丢「心」)。
+       根因不在字号,而在 match-data.css 的 letter-spacing:4px ——
+       8 个汉字 + 7 段字距 ≈ 32px,375px 视口下需要 170px 而只分到 145px。
+       这里把字距归零、让标题吃掉剩余空间,并隐掉与 logo 重复的「苍穹俱乐部」。 */
+    .nav-title {
+        font-size: 14px;
+        letter-spacing: 0;
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    /* logo 图 + 「← 返回官网」已表达同一件事,窄屏不再挤占标题宽度 */
+    .nav-logo-text {
+        display: none;
+    }
+    .nav-left-cq {
+        flex: 0 0 auto;
+        gap: 8px;
+    }
+    .nav-back,
+    .nav-import,
+    .nav-tool {
+        padding: 8px 12px;
+        font-size: 13px;
+        flex: 0 0 auto;
+    }
+    /* 导航按钮图标化时不额外占位 */
+    .nav-actions {
+        gap: 6px;
+        flex: 0 0 auto;
+    }
+    .hero-panel {
+        padding: 18px 14px 16px;
+    }
+    .hero-inner {
+        /* 桌面 320px 1fr → 单列,右侧内容不再被挤到 40px 宽 */
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .hero-left {
+        padding-right: 0;
+        padding-bottom: 14px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+    .hero-badge {
+        font-size: 10px;
+        letter-spacing: 2px;
+        padding: 3px 8px;
+        margin-bottom: 10px;
+    }
+    .hero-heading {
+        /* 原 30px,375px 屏上「苍穹杯赛事数据中心」会折得很碎 */
+        font-size: clamp(1.25rem, 6.4vw, 1.6rem);
+        line-height: 1.25;
+        letter-spacing: .5px;
+        margin-bottom: 8px;
+    }
+    .hero-sub {
+        font-size: 12.5px;
+        line-height: 1.6;
+        max-width: 100%;
+    }
+    .hero-crest {
+        width: 34px;
+        height: 34px;
+        top: 8px;
+        right: 10px;
+    }
+    .hero-slogan {
+        font-size: 10px;
+        padding: 4px 9px;
+    }
+    /* 流星/星空在窄屏偏密,减淡让位于数据 */
+    .cq-meteor {
+        opacity: .5;
+    }
+}
+
+
+/* ============================================================
+   §4 数据中心:KPI / 筛选 / 看板 / 纪录 / 卡片墙
+   ------------------------------------------------------------
+   注:.kpi-grid/.record-grid/.players-grid 在 768 断点里已有
+   repeat(2,1fr)/1fr 的设置,这里只补基础样式没管的间距与字号,
+   不重复声明同一属性,避免把优先级搅乱。
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .section-title {
+        font-size: clamp(1.05rem, 5vw, 1.35rem);
+    }
+    .section-hint {
+        font-size: .78rem;
+    }
+    /* ---- KPI ---- */
+    .kpi-grid {
+        gap: 10px;
+    }
+    .kpi-card {
+        padding: 12px 13px;
+    }
+    .kpi-label {
+        font-size: 11px;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+    }
+    .kpi-value {
+        /* 桌面 30px,2 列布局下「1,234.56」会溢出卡片 */
+        font-size: clamp(1.25rem, 5.6vw, 1.6rem);
+        letter-spacing: -1px;
+    }
+    .kpi-icon {
+        font-size: 1.1rem;
+    }
+    .kpi-trend {
+        font-size: 11px;
+    }
+    /* ---- 视图切换 / 筛选条 ---- */
+    .tab-bar {
+        padding: 10px 14px;
+        gap: 6px;
+        /* 4 个页签在 375px 上会溢出,改为可滑动 */
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .tab-bar::-webkit-scrollbar {
+        display: none;
+    }
+    /* 页签在 320~414px 会溢出 33~88px,而滚动条被上面两条规则隐藏了。
+       没有提示 = 「纪录殿堂」这个页签用户根本不知道存在。
+       右缘渐隐是通行的「后面还有内容」信号;滑到最右时渐隐自然消失。 */
+    .tab-bar {
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    }
+    /* 但 CSS 没法知道「到底还能不能往右滑」。768px 这一档实测
+       scrollW=clientW=768,内容刚好铺满 → 渐隐会把最后一个页签白白淡掉 26px。
+       所以由 mobile.js 在「不可滑 / 已滑到底」时挂 .no-h-scroll 关掉它。
+       无 JS 时保持渐隐,属可接受的保守兜底。 */
+    .tab-bar.no-h-scroll {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+    .tab-btn {
+        flex: 0 0 auto;
+        padding: 10px 14px;
+        font-size: 12.5px;
+    }
+    .filter-bar {
+        padding: 14px;
+        gap: 12px;
+    }
+    .filter-row {
+        gap: 10px;
+    }
+    .filter-group {
+        /* 基础样式给的是 flex + nowrap,窄屏必须允许换行 */
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .filter-label {
+        font-size: 12px;
+        letter-spacing: .5px;
+    }
+    .filter-select,
+    .filter-input,
+    .filter-input-xs {
+        /* flex:1 让下拉在换行后自动铺满,不残留半行空白 */
+        flex: 1 1 140px;
+        min-width: 0;
+        min-height: 44px;
+        padding: 10px;
+    }
+    .filter-search {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+    .filter-btn {
+        padding: 10px 16px;
+        font-size: 13px;
+    }
+    .filter-hint,
+    .filter-warn {
+        font-size: 11.5px;
+        line-height: 1.5;
+    }
+    .af-chip {
+        min-height: 34px;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    /* ---- 结果栏 ---- */
+    .result-bar {
+        padding: 12px 14px;
+        gap: 10px;
+    }
+    .result-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+    /* ---- 运营看板 ---- */
+    .ops-card {
+        padding: 16px 14px;
+    }
+    .ops-card-title {
+        font-size: 14px;
+    }
+    .ops-series {
+        /* 实测 scrollW 比 clientW 多 2px,而 overflow 是 visible → 右侧被硬裁。
+           改成可滚动容器,配合下面行宽收窄,320px 下不再需要滑。 */
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .ops-series::-webkit-scrollbar {
+        display: none;
+    }
+    .ops-series-row {
+        /* 原 minmax(0,1fr) 90px 48px,手机上系列名只剩 130px → 折三行 */
+        grid-template-columns: minmax(0, 1fr) 60px 42px;
+        gap: 8px;
+        font-size: 12px;
+    }
+    .ops-series-meta {
+        font-size: 11px;
+    }
+    .ops-single-grid,
+    .ops-single-item {
+        gap: 10px;
+    }
+    .ops-num-players,
+    .ops-num-apps {
+        font-size: 1.2rem;
+    }
+    .ops-legend-item {
+        font-size: 11.5px;
+    }
+    /* ---- 纪录殿堂 ---- */
+    .record-grid {
+        gap: 10px;
+    }
+    .record-card {
+        padding: 12px;
+    }
+    .rc-label {
+        font-size: 11px;
+        letter-spacing: 1px;
+    }
+    .rc-value {
+        font-size: clamp(1.3rem, 6vw, 1.7rem);
+    }
+    .rc-detail {
+        font-size: 11.5px;
+    }
+    .rc-tie-name {
+        font-size: 11px;
+    }
+    /* ---- 球队 / 球员卡片墙 ---- */
+    .team-summary-card,
+    .team-season-card {
+        padding: 14px;
+    }
+    .teams-summary,
+    .teams-season-grid {
+        gap: 10px;
+    }
+    .team-versus {
+        gap: 8px;
+    }
+    .teams-compare {
+        /* 双栏对比在手机上并排太窄 */
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .player-card {
+        padding: 12px;
+        gap: 10px;
+    }
+    .pc-name {
+        font-size: 1.05rem;
+    }
+    .pc-main-metrics,
+    .pc-sub-metrics {
+        gap: 8px;
+    }
+    .pc-metric {
+        padding: 8px;
+    }
+    .players-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .fp-panel,
+    .fp-toolbar {
+        padding: 12px;
+    }
+    .fp-search {
+        flex: 1 1 100%;
+    }
+    .player-chip {
+        min-height: 36px;
+        padding: 7px 12px;
+        font-size: 12.5px;
+    }
+    /* ---- 纪录殿堂:并列判定阈值控件 ----
+       .tc-input 是 48px 宽、29px 高的 number 框:16px 字号会挤不下
+       两位数,触控区也远小于 44px 标准,这里成对放大。 */
+    .tc-input {
+        width: 64px;
+        min-height: 44px;
+        padding: 10px 6px;
+    }
+    .tc-btn {
+        padding: 10px 16px;
+        font-size: 13px;
+    }
+}
+
+
+/* ============================================================
+   §5 数据中心:明细表 —— 表头吸顶 + 粘性列对齐
+   ------------------------------------------------------------
+   根因(已用 _sticky_probe.html 在 6 个视口实测 6/6 通过):
+     .data-table-wrap 的 overflow-x:auto 会让浏览器把 overflow-y
+     一并计算成 auto → wrap 自己成为纵向 scrollport。而 wrap 高度
+     随内容自适应、自身从不纵向滚动,于是 thead 的 sticky 参照系
+     永远是不动的 wrap,表现为「表头跟页面一起滚走」。
+     改成 overflow-y:clip 后:wrap 仍是横向滚动容器(粘性列不受影响),
+     但不再截断纵向参照系,表头改为相对视口吸顶。
+   ------------------------------------------------------------
+   粘性列偏移由脚本实测首列宽度写入 --sticky-col-w:
+     基础样式硬编码 left:68px,而首列实测宽度手机 63px / 桌面 69px,
+     写死会在第二列左侧留缝或重叠。
+   ------------------------------------------------------------
+   注:clip 与 top 两条对桌面端同样成立(桌面原本也是失效的),
+   故放在断点之外统一生效;其余字号/内距只在窄屏收紧。
+   ============================================================ */
+
+.data-table-wrap {
+    overflow-y: clip;
+    overscroll-behavior-x: contain;
+}
+
+.data-table thead th {
+    /* 压在顶部 sticky 的 .data-nav 下沿,由脚本实测高度写入 */
+    top: var(--header-offset, 0px);
+}
+
+@media (max-width: 768px) {
+    .data-table-wrap {
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+    }
+    .data-table {
+        /* 表体字号收到 12px,12 列在 375px 上仍可横向拖读 */
+        font-size: 12px;
+    }
+    .data-table thead th {
+        /* 让位给顶部 sticky 的 .data-nav,否则被遮住 */
+        top: var(--header-offset, 0px);
+        padding: 10px 6px;
+        font-size: 11.5px;
+        letter-spacing: 0;
+    }
+    .data-table td {
+        padding: 9px 6px;
+        font-size: 12px;
+    }
+    .data-table thead th:nth-child(1),
+    .data-table tbody td:nth-child(1) {
+        left: 0;
+        min-width: 60px;
+    }
+    .data-table thead th:nth-child(2),
+    .data-table tbody td:nth-child(2) {
+        /* 关键:跟随实测首列宽度,不留缝不重叠 */
+        left: var(--sticky-col-w, 68px);
+        min-width: 84px;
+        max-width: 130px;
+    }
+    .td-player {
+        min-width: 84px;
+        font-size: 12.5px;
+    }
+    .td-score {
+        font-size: 13px;
+    }
+    .season-badge {
+        font-size: 10.5px;
+        padding: 2px 6px;
+    }
+    .team-tag {
+        font-size: 10.5px;
+        padding: 2px 6px;
+    }
+    /* 分页:按钮排不下一行时换行居中,不裁切 */
+    .pagination {
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        padding: 4px 0;
+    }
+    .page-btn {
+        min-width: 40px;
+        font-size: 13px;
+    }
+    .page-info {
+        font-size: 12.5px;
+    }
+    .page-size {
+        min-height: 40px;
+    }
+}
+
+
+/* ============================================================
+   §6 数据中心:弹窗 / 概览 / 气泡
+   ------------------------------------------------------------
+   弹窗原状:max-height:85vh + overflow-y:auto。iOS Safari 上
+   85vh 含被地址栏占掉的区域,底部按钮会被顶出可视区。
+   这里改 dvh 并让头部固定,内容区自带滚动。
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .modal-overlay,
+    .import-overlay {
+        /* 顶部对齐 + 安全区,内容长时不会被裁 */
+        align-items: flex-start;
+        padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 8px);
+    }
+    .modal-card,
+    .import-modal {
+        width: 100%;
+        max-width: none;
+        /* dvh 跟随地址栏收合变化,按钮不再被顶出屏幕 */
+        max-height: calc(100dvh - 20px);
+        padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px);
+        /* 弹窗自身滚动的惯性 + 不穿透 */
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    .modal-title {
+        font-size: 18px;
+        padding-right: 36px;
+        margin-bottom: 12px;
+    }
+    .modal-close,
+    .import-close {
+        /* 关闭按钮原本 4px 8px,手指难点 */
+        min-width: 40px;
+        min-height: 40px;
+        top: 8px;
+        right: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .detail-stats-grid {
+        gap: 8px;
+    }
+    .detail-stat {
+        padding: 10px 8px;
+    }
+    .ds-value {
+        font-size: 18px;
+    }
+    .detail-summary,
+    .summary-row {
+        padding: 12px;
+        font-size: 12.5px;
+    }
+    .history-item {
+        font-size: 11.5px;
+        gap: 6px;
+    }
+    .import-modal .import-header h3 {
+        font-size: 16px;
+    }
+    .import-tip {
+        font-size: 12px;
+        margin-bottom: 14px;
+    }
+    .import-upload {
+        padding: 26px 14px;
+    }
+    .upload-icon {
+        font-size: 36px;
+    }
+    .import-upload p {
+        font-size: 13.5px;
+    }
+    .import-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .import-actions .btn {
+        flex: 1 1 130px;
+    }
+    .mapping-row,
+    .mapping-grid {
+        font-size: 12px;
+        gap: 8px;
+    }
+    .preview-scroll,
+    .preview-table {
+        /* 预览表在弹窗内单独横向滚,不撑破弹窗 */
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+    /* ---- 概览面板 ---- */
+    .overview-grid,
+    .dist-panel {
+        gap: 12px;
+    }
+    .dist-card {
+        padding: 14px;
+    }
+    .sb-row,
+    .br-name,
+    .ops-series-name {
+        font-size: 12px;
+    }
+    /* ---- 空态 / 加载 ---- */
+    .empty-state {
+        padding: 34px 14px;
+    }
+    .empty-icon {
+        font-size: 2.4rem;
+    }
+    /* ---- 页脚徽标缩小 ---- */
+    .cq-footer-logo img {
+        width: 48px;
+        height: 48px;
+    }
+    .cq-footer-inner {
+        padding: 24px 14px;
+        gap: 14px;
+    }
+}
+
+
+/* ≤400px 的极窄屏(iPhone SE / 老安卓机)最后收一档 */
+
+@media (max-width: 400px) {
+    .hero-heading {
+        font-size: 1.15rem;
+    }
+    .kpi-value {
+        font-size: 1.15rem;
+    }
+    .ops-series-row {
+        grid-template-columns: minmax(0, 1fr) 48px 38px;
+        font-size: 11.5px;
+    }
+    .tab-btn {
+        padding: 10px 11px;
+        font-size: 12px;
+    }
+}
+
+
+/* ============================================================
+   §9 ≤400px:数据中心顶部导航再让位一次
+   ------------------------------------------------------------
+   实测 320px 下 .nav-title 需要 138px 而只分到 76px,「心」必然被裁。
+   .nav-logo-cq 与 .nav-back 都跳 index.html,属重复入口;
+   logo 已在 § 触控目标补齐里撑到 44x44 且带 title,窄屏留它就够。
+   ============================================================ */
+
+@media (max-width: 400px) {
+    .data-nav .nav-back {
+        display: none;
+    }
+}
+
+
+/* ============================================================
+   §10 首页导航跳转(index.html .quick-link)
+   ------------------------------------------------------------
+   这 6 项原本是 <button data-section="...">,点击逻辑写在 app.js 的
+   EventHandler 里;而 app.js 在迁移时已不再被 index.html 引用(孤儿文件),
+   于是「简介/架构/视频/赛事/荣誉/联系」全部点了没反应 —— 桌面端与移动端
+   一样失效,不是移动端引入的问题。
+
+   修复方式:改回原生 <a href="#id">。页面里 <a href="#about"> 的 CTA 实测
+   本来就能正确跳转(html 上有 scroll-behavior:smooth + scroll-padding-top:80px),
+   走浏览器默认锚点通道 = 零 JS 依赖,禁用 JS / 脚本加载失败也照样能用。
+   本块补齐两件事:
+     · <a> 默认带下划线,原来作为 <button> 时没有 → 这里显式去掉
+     · 抽屉是展开态时背景页面仍可滚动 → 锁掉,点完才不会被抽屉挡住
+   另有一处同族修复写在 §1:胶囊条补 flex-shrink:1(style.css 写死 flex-shrink:0
+   会让胶囊条整体溢出视口、横滑无法触发,无 JS 兜底通道自己先坏了)。
+   ============================================================ */
+
+.quick-link {
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 768px) {
+    /* 抽屉展开期间锁背景滚动(mobile.js 挂 .nav-drawer-open) */
+    body.nav-drawer-open {
+        overflow: hidden;
+        overscroll-behavior-y: contain;
+    }
+}

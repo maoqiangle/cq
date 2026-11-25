@@ -3,10 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>苍穹俱乐部 · 赛事数据中心</title>
     <link rel="icon" href="logo.jpg" type="image/jpeg">
     <link rel="stylesheet" href="match-data.css">
+    <link rel="stylesheet" href="mobile.css">
 </head>
 
 <body>
@@ -684,8 +685,7 @@
         function resolvePresets() {
             const n = seasonTotal();
             if (_presetCache.n === n && _presetCache.list) return _presetCache;
-            const list = PRESET_SPEC.map(spec => spec.id === 'all' ?
-                {
+            const list = PRESET_SPEC.map(spec => spec.id === 'all' ? {
                     id: 'all',
                     label: '全部',
                     scope: null,
@@ -1991,8 +1991,7 @@
                     } else {
                         // 分桶按「当前范围内总届数」自适应:范围只有 3 届时用 10 届档没意义。
                         // 桶上界取 min(预设, n),保证任何范围下每个桶都可能非空。
-                        const depthBuckets = n >= 13 ?
-                            [
+                        const depthBuckets = n >= 13 ? [
                                 [1, 1],
                                 [2, 3],
                                 [4, 6],
@@ -2000,20 +1999,17 @@
                                 [10, 12],
                                 [13, n]
                             ] :
-                            n >= 7 ?
-                            [
+                            n >= 7 ? [
                                 [1, 1],
                                 [2, 3],
                                 [4, 5],
                                 [6, n]
                             ] :
-                            n >= 3 ?
-                            [
+                            n >= 3 ? [
                                 [1, 1],
                                 [2, 2],
                                 [3, n]
-                            ] :
-                            [
+                            ] : [
                                 [1, 1],
                                 [2, n]
                             ];
@@ -3286,6 +3282,7 @@
         }
     })();
     </script>
+    <script src="mobile.js" defer></script>
 </body>
 
 </html>
