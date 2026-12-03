@@ -10,15 +10,19 @@
     <script defer src="data/manifest.js"></script>
     <script defer src="data/honors.js"></script>
     <script defer src="player_core.js"></script>
+    <!-- mobile.js 在本页只用到一件事:明细表横滑渐隐的「滑到底收提示」开关。 -->
     <script defer src="mobile.js"></script>
     <link rel="stylesheet" href="match-data.css">
     <link rel="stylesheet" href="mobile.css">
     <style>
-        /* 成绩单页专属样式。配色全部走 match-data.css 的 :root 变量,不硬编码色值; */
+        /* 成绩单页专属样式。配色全部走 match-data.css 的 :root 变量,不硬编码色值;
+           只在既有变量拼不出的地方(涨跌色)补充新变量,同样进 :root。 */
         
          :root {
             --pf-up: #22c55e;
+            /* 与 --green 同值:环比上升 */
             --pf-down: #f97316;
+            /* 与 --orange 同值:环比下降 */
         }
         
         .pf-wrap {
@@ -36,6 +40,9 @@
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
+        /* 顶部返回链接:ghost 胶囊,复用 .pf-btn 的三支笔语言,但小一号、低调一档。
+           ⚠️ 不在此设 min-height:移动端 44px 触控锁由 mobile.css 的
+           `.pf-crumb a{min-height:44px}` 兜底,内联样式最后加载会覆盖它,故留空。 */
         
         .pf-crumb a {
             display: inline-flex;
@@ -126,6 +133,7 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+        /* 工具栏按钮组:统一「悬停上浮 + 金色光晕 + 可见焦点环」三支笔。 */
         
         .pf-btn {
             background: rgba(255, 255, 255, .04);
@@ -181,6 +189,7 @@
         .pf-btn:hover .pf-arrow {
             transform: translateX(3px);
         }
+        /* 主按钮:实心金,文字色用 --purple。 */
         
         .pf-btn-primary {
             background: var(--gradient-gold);
@@ -240,6 +249,8 @@
             font-weight: 400;
             margin-left: 4px;
         }
+        /* 「本赛季荣誉」独立卡:第一行三张数字卡,荣誉卡跨整行放下面。
+           别把荣誉塞回第三列 —— 荣誉条数不定,和定高数字卡并排必然一边翘。 */
         
         .pf-toc-honor {
             grid-column: 1 / -1;
@@ -350,6 +361,11 @@
             border: 1px solid var(--border);
             border-radius: var(--radius);
         }
+        /* ---------- 赛季荣誉 ----------
+           数据源 data/honors.js,口径解析全在 player_core.js 的 loadHonors/honorsForPlayer。
+           配色复用 match-data.css 的 tone 变量(.sb-<tone> 提供 --_soft/--_ink/--_edge)。
+           ⚠️ tone 类必须挂在**行容器**上而不是只有徽章上:CSS 自定义属性是继承的,
+           挂在兄弟节点 .sg-badge 上的话 .honor-chip 取不到 --_soft,会静默退化成兜底灰。 */
         
         .pf-honor-head {
             display: flex;
@@ -377,6 +393,7 @@
             flex-wrap: wrap;
             gap: 8px;
         }
+        /* .sg-badge 基础类自带 margin-right:10px,这里行距由 gap 统一控制 */
         
         .pf-honor-row .sg-badge {
             margin-right: 0;
@@ -447,6 +464,7 @@
             .pf-name {
                 font-size: 21px;
             }
+            /* KPI 三张数字卡并排:单列时 3 张 80px 卡吃掉整屏首屏。 */
             .pf-toc {
                 grid-template-columns: repeat(3, 1fr);
                 gap: 8px;
@@ -464,6 +482,7 @@
                 font-size: 10px;
                 margin-left: 2px;
             }
+            /* 360px 下荣誉卡内容宽约 292px:挤不进就 flex-wrap 自动折到第二行。 */
             .pf-honor-row {
                 gap: 6px;
             }
@@ -492,6 +511,7 @@
                 justify-content: center;
                 min-height: 44px;
             }
+            /* 逐届明细表:首列瘦身 + 允许折行,把横向空间还给数据。 */
             .pf-table {
                 font-size: 12px;
                 min-width: 720px;
@@ -508,6 +528,7 @@
                 width: 104px;
                 min-width: 104px;
             }
+            /* 徽章独占一行、系列名第二行单行显示,避免「全明星/赛」断词。 */
             .pf-table td:first-child {
                 white-space: normal;
             }
@@ -536,18 +557,23 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <script>
+        // head 里的 defer 链是 manifest.js → player_core.js;本内联脚本属于「解析期执行」,
+        // 早于 defer 脚本运行,所以不能在顶层捕获 window.QPlayerCore —— 必须等
+        // DOMContentLoaded(defer 脚本已全部执行完)再取值、再跑 main()。
         (function() {
             'use strict';
-            let C = null;
+            let C = null; // 由 main() 在 DOMContentLoaded 后赋值
 
-            // ===== 系列 → tone 映射(2026-12-03 修复) =====
-            // 根因:manifest 的 season 条目只有 {id,name,file},没有 tone 字段;
-            // manifestSeries 构造 m[key] 时全部兜底成 'gold',所以 seriesMeta 对
-            // L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一种颜色。
-            // 这里在视图层维护一张「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的色名
-            // (gold / purple / fire / cyan / green / orange / red),CSS 的 .sb-<tone>
-            // 类才能命中并提供 --_soft/--_ink/--_edge。
-            // ⚠️ 想换色就改这张表,不需要动 player_core.js(改 core 会影响数据中心等其他页)。
+            /* ============================================================
+             * 系列 → tone 映射(2026-12-03 修复)
+             * 根因:manifest 的 season 条目只有 {id,name,file},没有 tone 字段;
+             * player_core.js 的 manifestSeries 构造 m[key] 时全部兜底成 'gold',
+             * 导致 seriesMeta 对 L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一种色。
+             * 这里在视图层维护「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的色名
+             * (gold / purple / fire / cyan / green / orange / red),CSS 的 .sb-<tone>
+             * 类才能命中并提供 --_soft/--_ink/--_edge。
+             * ⚠️ 想换色只改这张表,不要动 player_core.js(改 core 会影响数据中心等其他页)。
+             * ============================================================ */
             const SERIES_TONE = {
                 S: 'purple', // 苍穹杯 → 紫
                 Q: 'cyan', // 全明星赛 → 青
@@ -561,16 +587,37 @@
                 return m ? m[1].toUpperCase() : '';
             }
 
-            // 系列字母 → tone;查不到走 seriesMeta 的兜底(不再是全 gold,但至少能出一条)。
+            // 系列字母 → tone;查不到走 'gold' 兜底(保证至少有颜色,不退灰)。
             function toneOfSeries(key) {
                 const k = seriesKeyOf(key);
                 return SERIES_TONE[k] || 'gold';
             }
 
             // 由届号 sid 拼出 sb-<tone> 类。这是 honor-chip / sg-badge 着色的唯一入口,
-            // 所有需要 tone 的地方都必须走它,否则又会退回「全 gold」或「兜底灰」。
+            // 所有需要 tone 的地方都必须走它,否则会退回「全 gold」或「兜底灰」。
             function badgeToneClass(sid) {
                 return ' sb-' + toneOfSeries(sid);
+            }
+
+            /* ============================================================
+             * 可读版复制链接(2026-12-03 修复)
+             * window.location.href 返回的是 percent-encoded 形式(如 p=%E9%9B%B7),
+             * 复制出来不是汉字。这里只把 p 参数解码回可读文本,其余保持原始编码 ——
+             * 不做整体 decodeURI,避免 p 里含 & # 等字符时破坏 URL 结构
+             * (那种情况退回完整编码版,保证链接永远可用)。
+             * ============================================================ */
+            function buildCopyUrl() {
+                try {
+                    const u = new URL(window.location.href);
+                    const p = u.searchParams.get('p'); // 已自动解码
+                    // 只放行汉字/字母/数字/_- ,其余字符会破坏 URL,退回原始 href
+                    if (p && /^[\u4e00-\u9fa5A-Za-z0-9_\-]+$/.test(p)) {
+                        return u.origin + u.pathname + '?p=' + p;
+                    }
+                    return window.location.href;
+                } catch (e) {
+                    return window.location.href;
+                }
             }
 
             function toast(msg, type) {
@@ -592,6 +639,7 @@
                 return s ? s[0].toUpperCase() : '?';
             }
 
+            // 涨跌标识:与逐届明细表同口径 —— 和「上一届」的场均比,manifest 时间序定先后
             function deltaMark(cur, prev) {
                 if (prev == null || !(prev.app > 0) || !(cur.app > 0)) return '';
                 const d = C.avgExact(cur.score, cur.app) - C.avgExact(prev.score, prev.app);
@@ -649,10 +697,16 @@
                     '<a class="pf-btn pf-btn-primary" href="match-data.html">去赛事数据中心看看 →</a></div>';
             }
 
+            // 本赛季荣誉卡片。口径:
+            //   ① 只列当前赛季 —— loadHonors 已按 manifest.latestSeasonYear 过滤;
+            //   ② 无荣誉显示「暂无荣誉」占位(拍板口径);
+            //   ③ 荣誉数据源不可用(__HONORS__ 没加载)时整块不渲染 ——
+            //      不能把「加载失败」说成「暂无荣誉」,那是两回事。
+            // 同一届的多个标签归并成一个 chip;tone 类挂行容器,徽章与 chip 共享颜色。
             function honorCard(rep, manifest, honors) {
                 const year = (honors && honors.seasonYear) || (manifest && manifest.latestSeasonYear) || '';
                 const head = '<div class="pf-honor-head">' +
-                    '<span class="pf-honor-title">🏆 2025-2026赛季荣誉</span>' +
+                    '<span class="pf-honor-title">🏆 本赛季荣誉</span>' +
                     (year ? '<span class="pf-honor-season">' + C.esc(year) + '</span>' : '') +
                     '</div>';
                 if (!honors || !honors.ready) return head + '<div class="pf-honor-none">—</div>';
@@ -675,6 +729,8 @@
                     const meta = C.seasonById(manifest, g.sid) || {};
                     // tone 由系列字母决定(S/Q/L 各自一色),不再走 seriesMeta 的兜底
                     const tone = badgeToneClass(g.sid);
+                    // 名称自带的届号尾巴要去掉(徽章已经显过 S29)。manifest 里联赛名写作
+                    // 「联赛3V3 L4」而 sid 是 L05 —— 两种写法都得剥。
                     const short = g.sid.replace(/^([A-Za-z]+)0*(\d+)$/, (mm, a, b) => a + b);
                     let label = meta.name || '';
                     [g.sid, short].forEach(sfx => {
@@ -702,6 +758,7 @@
                 const trs = rep.byRank.map((r, i) => {
                     const prev = i > 0 ? rep.byRank[i - 1] : null;
                     const meta = C.seasonById(manifest, r.season);
+                    // manifest name 形如「苍穹杯 S29」,已含届号;徽章里显示过 S29 后,标签去掉尾部重复
                     let label = meta && meta.name ? meta.name : r.season;
                     if (label.endsWith(' ' + r.season)) label = label.slice(0, -(r.season.length + 1));
                     const cls = (i === rowsN - 1 ? ' class="pf-latest"' : '');
@@ -727,6 +784,7 @@
                     '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(rep.name) + '">在数据中心查看</a>' +
                     '</div>' +
                     '</div>' +
+                    /* 3 列网格:第一行三张同类型数字卡,荣誉卡 grid-column:1/-1 落第二行整行。 */
                     '<div class="pf-toc">' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">累计得分</div><div class="pf-toc-value">' + agg.score + '<small>分</small></div></div>' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">场均得分</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.score, agg.app)) + '<small>分/场</small></div></div>' +
@@ -742,10 +800,13 @@
                     '</div>';
 
                 document.title = rep.name + ' · 球员成绩单 · 苍穹俱乐部';
+                /* 表格是此刻才动态生成的,mobile.js 启动时观察不到它。
+                   派发一次 resize 让它重算「右缘渐隐该不该显示」。 */
                 window.dispatchEvent(new Event('resize'));
+
                 const copy = document.getElementById('pfCopy');
                 if (copy) copy.addEventListener('click', () => {
-                    const text = window.location.href;
+                    const text = buildCopyUrl();
                     const done = () => toast('🔗 成绩单链接已复制', 'success');
                     const fail = () => toast('复制失败，请手动复制地址栏链接', 'error');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -755,6 +816,7 @@
                     }
                 });
 
+                // 降级复制:clipboard API 不可用(非 HTTPS / 老浏览器)时走 execCommand
                 function fb(x) {
                     try {
                         const ta = document.createElement('textarea');
@@ -773,7 +835,7 @@
             }
 
             async function main() {
-                C = window.QPlayerCore;
+                C = window.QPlayerCore; // defer 脚本此刻已就绪
                 const sp = new URLSearchParams(window.location.search);
                 const name = (sp.get('p') || '').trim();
                 if (!C) {
