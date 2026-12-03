@@ -600,22 +600,29 @@
             }
 
             /* ============================================================
-             * 可读版复制链接(2026-12-03 修复)
-             * window.location.href 返回的是 percent-encoded 形式(如 p=%E9%9B%B7),
-             * 复制出来不是汉字。这里只把 p 参数解码回可读文本,其余保持原始编码 ——
-             * 不做整体 decodeURI,避免 p 里含 & # 等字符时破坏 URL 结构
-             * (那种情况退回完整编码版,保证链接永远可用)。
+             * 生成用于复制的分享链接(2026-12-03 修复)
+             *
+             * 问题:直接分享含汉字参数的链接(如 ?p=雷)到微信,微信的链接识别
+             * 会把汉字当作非 URL 文本截断,导致打开后参数丢失、跳不到目标球员。
+             *
+             * 方案:始终返回 encodeURIComponent 编码后的 URL(?p=%E9%9B%B7)。
+             *   - 微信/QQ/浏览器都能 100% 正确识别,不会丢参数;
+             *   - 浏览器地址栏会自动美化显示解码后的中文,用户视觉上仍看到「雷」;
+             *   - 接收方页面用 URLSearchParams 读参数时会自动解码回原文,功能无差异。
+             *
+             * 之前那版为了「复制出来好看」而返回汉字,牺牲了跨平台可靠性,
+             * 本版改为可靠优先 —— 这是分享链接的硬性要求。
              * ============================================================ */
             function buildCopyUrl() {
                 try {
                     const u = new URL(window.location.href);
-                    const p = u.searchParams.get('p'); // 已自动解码
-                    // 只放行汉字/字母/数字/_- ,其余字符会破坏 URL,退回原始 href
-                    if (p && /^[\u4e00-\u9fa5A-Za-z0-9_\-]+$/.test(p)) {
-                        return u.origin + u.pathname + '?p=' + p;
+                    const p = u.searchParams.get('p'); // 已自动解码为原始文本
+                    if (p) {
+                        return u.origin + u.pathname + '?p=' + encodeURIComponent(p);
                     }
                     return window.location.href;
                 } catch (e) {
+                    // URL 解析失败(极老浏览器/异常 href),退回原始值
                     return window.location.href;
                 }
             }
@@ -807,7 +814,7 @@
                 const copy = document.getElementById('pfCopy');
                 if (copy) copy.addEventListener('click', () => {
                     const text = buildCopyUrl();
-                    const done = () => toast('🔗 成绩单链接已复制', 'success');
+                    const done = () => toast('🔗 链接已复制，可直接分享到微信', 'success');
                     const fail = () => toast('复制失败，请手动复制地址栏链接', 'error');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(text).then(done, () => (fb(text) ? done() : fail()));
