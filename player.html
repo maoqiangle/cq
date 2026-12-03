@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>球员成绩单 · 苍穹俱乐部</title>
+    <link rel="icon" href="logo.jpg" type="image/jpeg">
+    <!-- 顺序即依赖:data → player_core → 本页内联(defer 保持文档序执行) -->
+    <script defer src="data/manifest.js"></script>
+    <script defer src="data/honors.js"></script>
+    <script defer src="player_core.js"></script>
+    <script defer src="mobile.js"></script>
+    <link rel="stylesheet" href="match-data.css">
+    <link rel="stylesheet" href="mobile.css">
+    <style>
+        /* 成绩单页专属样式。配色全部走 match-data.css 的 :root 变量,不硬编码色值; */
+        
+         :root {
+            --pf-up: #22c55e;
+            --pf-down: #f97316;
+        }
+        
+        .pf-wrap {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 28px 20px 80px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .pf-crumb {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        
+        .pf-crumb a {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, .03);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: .2px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
+        }
+        
+        .pf-crumb a:hover {
+            color: var(--gold);
+            border-color: rgba(253, 185, 39, .5);
+            background: rgba(253, 185, 39, .08);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+        }
+        
+        .pf-crumb a:active {
+            transform: translateY(0) scale(.97);
+            box-shadow: none;
+        }
+        
+        .pf-crumb a:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
+        
+        .pf-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 26px 28px;
+            display: flex;
+            gap: 22px;
+            align-items: center;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        
+        .pf-avatar {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: var(--gradient-purple);
+            border: 2px solid var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            font-weight: 800;
+            color: var(--text);
+            flex-shrink: 0;
+        }
+        
+        .pf-id {
+            flex: 1;
+            min-width: 220px;
+        }
+        
+        .pf-name {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        
+        .pf-sub {
+            color: var(--text-secondary);
+            font-size: 14px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .pf-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .pf-btn {
+            background: rgba(255, 255, 255, .04);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 9px 18px;
+            min-height: 38px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .3px;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease, filter .18s ease;
+        }
+        
+        .pf-btn:hover {
+            color: var(--gold);
+            border-color: rgba(253, 185, 39, .55);
+            background: rgba(253, 185, 39, .08);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+        }
+        
+        .pf-btn:active {
+            transform: translateY(0) scale(.97);
+            box-shadow: none;
+        }
+        
+        .pf-btn:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
+        
+        .pf-btn:disabled {
+            opacity: .45;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .pf-btn .pf-arrow {
+            font-size: 14px;
+            line-height: 1;
+            transition: transform .18s ease;
+        }
+        
+        .pf-btn:hover .pf-arrow {
+            transform: translateX(3px);
+        }
+        
+        .pf-btn-primary {
+            background: var(--gradient-gold);
+            color: var(--purple);
+            border-color: transparent;
+            box-shadow: 0 4px 14px rgba(253, 185, 39, .28);
+        }
+        
+        .pf-btn-primary:hover {
+            color: var(--purple);
+            background: var(--gradient-gold);
+            border-color: transparent;
+            filter: brightness(1.07);
+            box-shadow: 0 8px 24px rgba(253, 185, 39, .42), 0 0 0 3px rgba(253, 185, 39, .14);
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            .pf-btn,
+            .pf-btn:hover,
+            .pf-btn:active {
+                transform: none;
+            }
+            .pf-btn:hover .pf-arrow {
+                transform: none;
+            }
+        }
+        
+        .pf-toc {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        
+        .pf-toc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+        }
+        
+        .pf-toc-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        
+        .pf-toc-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+        
+        .pf-toc-value small {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            margin-left: 4px;
+        }
+        
+        .pf-toc-honor {
+            grid-column: 1 / -1;
+        }
+        
+        .pf-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px 26px;
+            margin-bottom: 22px;
+        }
+        
+        .pf-section h3 {
+            font-size: 15px;
+            color: var(--gold);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .pf-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+            gap: 12px;
+        }
+        
+        .pf-stat {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+        
+        .pf-stat-v {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text);
+        }
+        
+        .pf-stat-l {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 3px;
+        }
+        
+        .pf-table-wrap {
+            overflow-x: auto;
+        }
+        
+        .pf-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 860px;
+        }
+        
+        .pf-table th {
+            text-align: right;
+            padding: 8px 10px;
+            color: var(--text-dim);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            font-size: 12px;
+        }
+        
+        .pf-table th:first-child,
+        .pf-table td:first-child {
+            text-align: left;
+        }
+        
+        .pf-table td {
+            text-align: right;
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        
+        .pf-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .pf-table tr.pf-latest td {
+            background: rgba(253, 185, 39, 0.06);
+        }
+        
+        .pf-delta {
+            font-size: 11px;
+            margin-left: 6px;
+        }
+        
+        .pf-delta.up {
+            color: var(--pf-up);
+        }
+        
+        .pf-delta.down {
+            color: var(--pf-down);
+        }
+        
+        .pf-empty {
+            text-align: center;
+            padding: 70px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+        
+        .pf-honor-head {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .pf-honor-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--gold);
+            letter-spacing: .3px;
+        }
+        
+        .pf-honor-season {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+        
+        .pf-honor-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .pf-honor-row .sg-badge {
+            margin-right: 0;
+        }
+        
+        .pf-honor-row+.pf-honor-row {
+            margin-top: 10px;
+        }
+        
+        .pf-honor-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+        }
+        
+        .honor-chip {
+            display: inline-flex;
+            align-items: baseline;
+            white-space: nowrap;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: var(--_soft, rgba(255, 255, 255, 0.06));
+            color: var(--_ink, var(--text-secondary));
+            border: 1px solid var(--_edge, var(--border));
+        }
+        
+        .pf-honor-none {
+            font-size: 13px;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+        
+        .pf-empty h2 {
+            color: var(--text);
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        .pf-empty p {
+            color: var(--text-secondary);
+            margin-bottom: 22px;
+            font-size: 14px;
+        }
+        
+        .pf-loading {
+            text-align: center;
+            padding: 80px 0;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .pf-wrap {
+                padding: 18px 12px calc(60px + env(safe-area-inset-bottom));
+            }
+            .pf-hero {
+                padding: 18px 16px;
+                gap: 14px;
+            }
+            .pf-avatar {
+                width: 56px;
+                height: 56px;
+                font-size: 24px;
+            }
+            .pf-name {
+                font-size: 21px;
+            }
+            .pf-toc {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+            .pf-toc-card {
+                padding: 12px 8px;
+            }
+            .pf-toc-label {
+                font-size: 11px;
+            }
+            .pf-toc-value {
+                font-size: 18px;
+            }
+            .pf-toc-value small {
+                font-size: 10px;
+                margin-left: 2px;
+            }
+            .pf-honor-row {
+                gap: 6px;
+            }
+            .pf-honor-row+.pf-honor-row {
+                margin-top: 8px;
+            }
+            .pf-honor-head {
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+            .pf-section {
+                padding: 16px 12px;
+            }
+            .pf-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+            .pf-stat-v {
+                font-size: 17px;
+            }
+            .pf-actions {
+                width: 100%;
+            }
+            .pf-btn {
+                flex: 1;
+                justify-content: center;
+                min-height: 44px;
+            }
+            .pf-table {
+                font-size: 12px;
+                min-width: 720px;
+            }
+            .pf-table th {
+                padding: 8px 6px;
+                font-size: 11px;
+            }
+            .pf-table td {
+                padding: 8px 6px;
+            }
+            .pf-table th:first-child,
+            .pf-table td:first-child {
+                width: 104px;
+                min-width: 104px;
+            }
+            .pf-table td:first-child {
+                white-space: normal;
+            }
+            .pf-table td:first-child .sg-badge {
+                display: block;
+                width: fit-content;
+                margin-bottom: 3px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="cq-starry-sky" aria-hidden="true"></div>
+
+    <div class="pf-wrap">
+        <div class="pf-crumb">
+            <a href="match-data.html">← 赛事数据中心</a>
+            <a href="index.html">苍穹俱乐部官网</a>
+        </div>
+        <div id="pfRoot">
+            <div class="pf-loading">加载成绩单数据…</div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        (function() {
+            'use strict';
+            let C = null;
+
+            // ===== 系列 → tone 映射(2026-12-03 修复) =====
+            // 根因:manifest 的 season 条目只有 {id,name,file},没有 tone 字段;
+            // manifestSeries 构造 m[key] 时全部兜底成 'gold',所以 seriesMeta 对
+            // L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一种颜色。
+            // 这里在视图层维护一张「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的色名
+            // (gold / purple / fire / cyan / green / orange / red),CSS 的 .sb-<tone>
+            // 类才能命中并提供 --_soft/--_ink/--_edge。
+            // ⚠️ 想换色就改这张表,不需要动 player_core.js(改 core 会影响数据中心等其他页)。
+            const SERIES_TONE = {
+                S: 'purple', // 苍穹杯 → 紫
+                Q: 'cyan', // 全明星赛 → 青
+                L: 'gold' // 联赛3V3 → 金
+            };
+
+            // 把 'L05' / 'S34' / 'Q11' / 'L' 统一提取成系列字母 'L' / 'S' / 'Q'。
+            // 提取失败(纯数字、空)返回 ''。
+            function seriesKeyOf(sid) {
+                const m = String(sid == null ? '' : sid).match(/^([A-Za-z]+)/);
+                return m ? m[1].toUpperCase() : '';
+            }
+
+            // 系列字母 → tone;查不到走 seriesMeta 的兜底(不再是全 gold,但至少能出一条)。
+            function toneOfSeries(key) {
+                const k = seriesKeyOf(key);
+                return SERIES_TONE[k] || 'gold';
+            }
+
+            // 由届号 sid 拼出 sb-<tone> 类。这是 honor-chip / sg-badge 着色的唯一入口,
+            // 所有需要 tone 的地方都必须走它,否则又会退回「全 gold」或「兜底灰」。
+            function badgeToneClass(sid) {
+                return ' sb-' + toneOfSeries(sid);
+            }
+
+            function toast(msg, type) {
+                if (!C) return;
+                const container = document.getElementById('toastContainer');
+                const el = document.createElement('div');
+                el.className = 'toast toast-' + (type || 'success');
+                el.textContent = msg;
+                container.appendChild(el);
+                setTimeout(() => el.classList.add('toast-show'), 10);
+                setTimeout(() => {
+                    el.classList.remove('toast-show');
+                    setTimeout(() => el.remove(), 300);
+                }, 3000);
+            }
+
+            function firstChar(name) {
+                const s = String(name || '?').trim();
+                return s ? s[0].toUpperCase() : '?';
+            }
+
+            function deltaMark(cur, prev) {
+                if (prev == null || !(prev.app > 0) || !(cur.app > 0)) return '';
+                const d = C.avgExact(cur.score, cur.app) - C.avgExact(prev.score, prev.app);
+                if (Math.abs(d) < 0.005) return '';
+                return d > 0 ?
+                    '<span class="pf-delta up">▲' + C.fmt2(d) + '</span>' :
+                    '<span class="pf-delta down">▼' + C.fmt2(Math.abs(d)) + '</span>';
+            }
+
+            function statBlocks(agg) {
+                const total = [
+                    ['得分', agg.score],
+                    ['篮板', agg.reb],
+                    ['助攻', agg.ast],
+                    ['抢断', agg.stl],
+                    ['盖帽', agg.blk],
+                    ['失误', agg.tov],
+                    ['贡献值', agg.contribution],
+                    ['总出手', agg.fga],
+                    ['总命中', agg.fgm]
+                ];
+                const per = [
+                    ['场均得分', C.avg(agg.score, agg.app)],
+                    ['场均板', C.avg(agg.reb, agg.app)],
+                    ['场均助', C.avg(agg.ast, agg.app)],
+                    ['场均断', C.avg(agg.stl, agg.app)],
+                    ['场均帽', C.avg(agg.blk, agg.app)],
+                    ['场均失误', C.avg(agg.tov, agg.app)],
+                    ['场均贡献', C.avg(agg.contribution, agg.app)],
+                    ['场均出手', C.avg(agg.fga, agg.app)],
+                    ['场均命中', C.avg(agg.fgm, agg.app)]
+                ];
+                const pct = [
+                    ['总命中率', C.fmt2(C.computedFgPct(agg)) + '%'],
+                    ['两分命中率', C.fmt2(C.computedFg2Pct(agg)) + '%'],
+                    ['三分命中率', C.fmt2(C.computedFg3Pct(agg)) + '%'],
+                    ['两分', agg.fg2m + '/' + agg.fg2a],
+                    ['三分', agg.fg3m + '/' + agg.fg3a],
+                    ['总投篮', agg.fgm + '/' + agg.fga]
+                ];
+                const grid = arr => '<div class="pf-grid">' + arr.map(x =>
+                    '<div class="pf-stat"><div class="pf-stat-v">' + x[1] + '</div><div class="pf-stat-l">' + x[0] + '</div></div>'
+                ).join('') + '</div>';
+                return {
+                    total: grid(total),
+                    per: grid(per),
+                    pct: grid(pct)
+                };
+            }
+
+            function renderNotFound(name) {
+                document.getElementById('pfRoot').innerHTML =
+                    '<div class="pf-empty"><h2>未找到球员「' + C.esc(name || '') + '」</h2>' +
+                    '<p>链接可能已过期，或该球员的数据尚未录入。</p>' +
+                    '<a class="pf-btn pf-btn-primary" href="match-data.html">去赛事数据中心看看 →</a></div>';
+            }
+
+            function honorCard(rep, manifest, honors) {
+                const year = (honors && honors.seasonYear) || (manifest && manifest.latestSeasonYear) || '';
+                const head = '<div class="pf-honor-head">' +
+                    '<span class="pf-honor-title">🏆 本赛季荣誉</span>' +
+                    (year ? '<span class="pf-honor-season">' + C.esc(year) + '</span>' : '') +
+                    '</div>';
+                if (!honors || !honors.ready) return head + '<div class="pf-honor-none">—</div>';
+                const list = C.honorsForPlayer(honors, rep.name, manifest);
+                const groups = [],
+                    bySid = {};
+                list.forEach(h => {
+                    let g = bySid[h.sid];
+                    if (!g) {
+                        g = bySid[h.sid] = {
+                            sid: h.sid,
+                            tags: []
+                        };
+                        groups.push(g);
+                    }
+                    if (g.tags.indexOf(h.tag) < 0) g.tags.push(h.tag);
+                });
+                if (!groups.length) return head + '<div class="pf-honor-none">暂无荣誉</div>';
+                return head + groups.map(g => {
+                    const meta = C.seasonById(manifest, g.sid) || {};
+                    // tone 由系列字母决定(S/Q/L 各自一色),不再走 seriesMeta 的兜底
+                    const tone = badgeToneClass(g.sid);
+                    const short = g.sid.replace(/^([A-Za-z]+)0*(\d+)$/, (mm, a, b) => a + b);
+                    let label = meta.name || '';
+                    [g.sid, short].forEach(sfx => {
+                        if (label.endsWith(' ' + sfx)) label = label.slice(0, -(sfx.length + 1));
+                    });
+                    return '<div class="pf-honor-row' + tone + '">' +
+                        '<span class="sg-badge' + tone + '">' + C.esc(g.sid) + '</span>' +
+                        (label ? '<span class="pf-honor-label">' + C.esc(label) + '</span>' : '') +
+                        '<span class="honor-chip">' + C.esc(g.tags.join('·')) + '</span>' +
+                        '</div>';
+                }).join('');
+            }
+
+            function renderReport(rep, manifest, honors) {
+                const agg = rep.agg;
+                const rowsN = rep.byRank.length;
+                // seriesChips:同样按系列字母取 tone,不再从 seriesMeta.tone 拿(那是全 gold)
+                const seriesChips = rep.seriesKeys.map(k => {
+                    const m = C.seriesMeta(manifest, k);
+                    return '<span class="season-badge sb-' + toneOfSeries(k) + '">' + C.esc(m.name) + '</span>';
+                }).join('');
+                const blocks = statBlocks(agg);
+
+                const head = ['届次', '得分', '篮板', '助攻', '抢断', '盖帽', '失误', '贡献', '出场', '场均得分', '命中率'];
+                const trs = rep.byRank.map((r, i) => {
+                    const prev = i > 0 ? rep.byRank[i - 1] : null;
+                    const meta = C.seasonById(manifest, r.season);
+                    let label = meta && meta.name ? meta.name : r.season;
+                    if (label.endsWith(' ' + r.season)) label = label.slice(0, -(r.season.length + 1));
+                    const cls = (i === rowsN - 1 ? ' class="pf-latest"' : '');
+                    return '<tr' + cls + '><td><span class="sg-badge' + badgeToneClass(r.season) + '">' +
+                        C.esc(r.season) + '</span> ' + C.esc(label) + '</td>' +
+                        '<td>' + r.score + '</td><td>' + r.reb + '</td><td>' + r.ast + '</td>' +
+                        '<td>' + r.stl + '</td><td>' + r.blk + '</td><td>' + r.tov + '</td>' +
+                        '<td>' + r.contribution + '</td><td>' + r.app + '</td>' +
+                        '<td>' + C.fmt2(C.avg(r.score, r.app)) + deltaMark(r, prev) + '</td>' +
+                        '<td>' + C.fmt2(C.computedFgPct(r)) + '%</td></tr>';
+                }).join('');
+
+                document.getElementById('pfRoot').innerHTML =
+                    '<div class="pf-hero">' +
+                    '<div class="pf-avatar">' + C.esc(firstChar(rep.name)) + '</div>' +
+                    '<div class="pf-id">' +
+                    '<div class="pf-name">' + C.esc(rep.name) + '</div>' +
+                    '<div class="pf-sub"><span>参赛 <strong>' + rowsN + '</strong> 届 · 出场 <strong>' + agg.app + '</strong> 场</span>' +
+                    seriesChips + '</div>' +
+                    '</div>' +
+                    '<div class="pf-actions">' +
+                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制本页链接</button>' +
+                    '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(rep.name) + '">在数据中心查看</a>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="pf-toc">' +
+                    '<div class="pf-toc-card"><div class="pf-toc-label">累计得分</div><div class="pf-toc-value">' + agg.score + '<small>分</small></div></div>' +
+                    '<div class="pf-toc-card"><div class="pf-toc-label">场均得分</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.score, agg.app)) + '<small>分/场</small></div></div>' +
+                    '<div class="pf-toc-card"><div class="pf-toc-label">场均贡献</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.contribution, agg.app)) + '<small>/场</small></div></div>' +
+                    '<div class="pf-toc-card pf-toc-honor">' + honorCard(rep, manifest, honors) + '</div>' +
+                    '</div>' +
+                    '<div class="pf-section"><h3>📊 累计数据（' + rowsN + ' 届）</h3>' + blocks.total + '</div>' +
+                    '<div class="pf-section"><h3>📈 场均数据</h3>' + blocks.per + '</div>' +
+                    '<div class="pf-section"><h3>🎯 命中率</h3>' + blocks.pct + '</div>' +
+                    '<div class="pf-section"><h3>🗂 逐届明细（按时间序，末行最近）</h3>' +
+                    '<div class="pf-table-wrap"><table class="pf-table"><thead><tr>' +
+                    head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + trs + '</tbody></table></div>' +
+                    '</div>';
+
+                document.title = rep.name + ' · 球员成绩单 · 苍穹俱乐部';
+                window.dispatchEvent(new Event('resize'));
+                const copy = document.getElementById('pfCopy');
+                if (copy) copy.addEventListener('click', () => {
+                    const text = window.location.href;
+                    const done = () => toast('🔗 成绩单链接已复制', 'success');
+                    const fail = () => toast('复制失败，请手动复制地址栏链接', 'error');
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done, () => (fb(text) ? done() : fail()));
+                    } else {
+                        fb(text) ? done() : fail();
+                    }
+                });
+
+                function fb(x) {
+                    try {
+                        const ta = document.createElement('textarea');
+                        ta.value = x;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        const ok = document.execCommand('copy');
+                        ta.remove();
+                        return ok;
+                    } catch (e) {
+                        return false;
+                    }
+                }
+            }
+
+            async function main() {
+                C = window.QPlayerCore;
+                const sp = new URLSearchParams(window.location.search);
+                const name = (sp.get('p') || '').trim();
+                if (!C) {
+                    document.getElementById('pfRoot').innerHTML =
+                        '<div class="pf-empty"><h2>成绩单核心脚本加载失败</h2><p>请检查 player_core.js 是否存在。</p></div>';
+                    return;
+                }
+                if (!name) {
+                    renderNotFound('');
+                    return;
+                }
+                try {
+                    const manifest = await C.loadManifest();
+                    const rows = C.mergeLocal(await C.ensureAllLoaded(manifest));
+                    const rep = C.buildReport(rows, manifest, name);
+                    if (!rep) {
+                        renderNotFound(name);
+                        return;
+                    }
+                    const honors = C.loadHonors(manifest);
+                    if (honors.missing.length)
+                        console.warn('[honors] 荣誉表有比 manifest 更新的届(数据入库滞后?):', honors.missing.join(', '));
+                    renderReport(rep, manifest, honors);
+                } catch (e) {
+                    document.getElementById('pfRoot').innerHTML =
+                        '<div class="pf-empty"><h2>数据加载失败</h2><p>' + C.esc(e.message) + '</p></div>';
+                }
+            }
+            if (document.readyState === 'loading')
+                document.addEventListener('DOMContentLoaded', main);
+            else
+                main();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1071,3 +1071,85 @@ body.modal-open {
         overscroll-behavior-y: contain;
     }
 }
+
+
+/* 成绩单相关移动端补丁(player.html 页 + 数据中心画像弹窗底部操作行)。
+   严格限制在本断点内,不影响桌面端布局。 */
+
+@media (max-width: 768px) {
+    /* 画像弹窗底部按钮:撑满宽度,满足 44px 最小点击区。
+       绑 `.pf-link`(真实带样式的类),不绑 HTML 上顺手写的 `btn` ——
+       本站 CSS 从来没有 `.btn` 基类,靠无定义类名做触控锁,改名即静默失效。 */
+    .pf-links .pf-link {
+        flex: 1;
+        justify-content: center;
+        min-height: 44px;
+    }
+    /* 成绩单页:操作行同样撑满;表头/单元格收紧,横向滚动交给 .pf-table-wrap */
+    .pf-actions {
+        width: 100%;
+    }
+    .pf-actions .pf-btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 44px;
+    }
+    /* 顶部返回链接已改版为 ghost 胶囊(见 player.html 内联 .pf-crumb a),
+       桌面态靠 padding 撑高约 28px;窄屏这里只补一条 min-height 触控锁撑到 44。
+       display/padding 等已由内联样式负责,不再在此重复(内联最后加载也会覆盖)。 */
+    .pf-crumb a {
+        min-height: 44px;
+    }
+    /* ============================================================
+       成绩单逐届明细表 —— 粘性表头 + 粘性首列 + 右缘渐隐
+       ------------------------------------------------------------
+       与 §5 数据中心明细表同源的两个根因,这里一并复用结论:
+       1) overflow-x:auto 会让浏览器把 overflow-y 也算成 auto,wrap
+          自己变成纵向 scrollport;wrap 高度随内容自适应、从不纵向滚,
+          于是 thead 的 sticky 参照系是不动的 wrap → 表头跟页面一起滚走。
+          改 overflow-y:clip 后 wrap 仍是横向滚动容器,但不再截断纵向
+          参照系,表头改为相对视口吸顶。
+       2) 首列必须给不透明实底,否则横滑时数字会从「S29 苍穹杯」下面穿过。
+          --bg-card 是 #14141f 纯色,可直接用;pf-latest 行叠了
+          rgba(253,185,39,.06),混色后为 #221e1f,单独覆盖。
+       ============================================================ */
+    .pf-table-wrap {
+        overflow-y: clip;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+    }
+    .pf-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        background: linear-gradient(180deg, #191926 0%, var(--bg-card) 100%);
+    }
+    .pf-table td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 11;
+        background: var(--bg-card);
+        /* 右缘窄阴影:横滑时提示「首列是钉住的」,静止时几乎不可见 */
+        box-shadow: inset -1px 0 0 var(--border), 6px 0 8px -6px rgba(0, 0, 0, .55);
+    }
+    .pf-table thead th:first-child {
+        z-index: 13;
+        background: linear-gradient(180deg, #191926 0%, var(--bg-card) 100%);
+        box-shadow: inset -1px 0 0 var(--border), 6px 0 8px -6px rgba(0, 0, 0, .55);
+    }
+    .pf-table tr.pf-latest td:first-child {
+        background: #221e1f;
+    }
+    /* 右缘渐隐 = 「后面还有列」的信号(同 .tab-bar 的做法)。
+       纯 CSS 判断不了「还能不能往右滑」,由 mobile.js 在滑到底时挂
+       .no-h-scroll 收掉,免得白白淡掉最后一列;无 JS 时保持渐隐兜底。 */
+    .pf-table-wrap {
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    }
+    .pf-table-wrap.no-h-scroll {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+}

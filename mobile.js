@@ -44,17 +44,23 @@
     }
 
     /* ---------- 1b. 横滑提示的精确开关 ----------
-       mobile.css 给 .tab-bar 加了右缘渐隐,但纯 CSS 判断不了
+       mobile.css 给 .tab-bar / .pf-table-wrap 加了右缘渐隐,但纯 CSS 判断不了
        「是否真的还能往右滑」:768px 实测 scrollW=clientW=768,
        内容刚好铺满却仍被淡掉最后一个页签 26px。
-       这里按 scrollWidth/clientWidth/scrollLeft 精确挂 .no-h-scroll。 */
+       这里按 scrollWidth/clientWidth/scrollLeft 精确挂 .no-h-scroll。
+       写成选择器数组:成绩单页的明细表是脚本动态渲染的,
+       同一套逻辑要能复用,而不是每加一个横滑容器就改一次函数体。 */
+    var H_SCROLL_SEL = ['.tab-bar', '.pf-table-wrap'];
+
     function syncHScrollHint() {
-        var bar = document.querySelector('.tab-bar');
-        if (!bar) return;
-        var slack = bar.scrollWidth - bar.clientWidth;
-        /* 铺满(或已滑到最右)→ 收掉渐隐;阈值 2px 吸收亚像素抖动 */
-        var atEnd = slack <= 2 || bar.scrollLeft >= slack - 2;
-        bar.classList.toggle('no-h-scroll', atEnd);
+        H_SCROLL_SEL.forEach(function(sel) {
+            [].slice.call(document.querySelectorAll(sel)).forEach(function(bar) {
+                var slack = bar.scrollWidth - bar.clientWidth;
+                /* 铺满(或已滑到最右)→ 收掉渐隐;阈值 2px 吸收亚像素抖动 */
+                var atEnd = slack <= 2 || bar.scrollLeft >= slack - 2;
+                bar.classList.toggle('no-h-scroll', atEnd);
+            });
+        });
     }
 
     /* ---------- 2. 弹窗滚动锁 ----------
@@ -208,9 +214,21 @@
         /* 抽屉展开时锁背景滚动。CSS 规则限制在 ≤768px,宽屏挂 class 也无副作用 */
         bindDrawerLock(document.querySelector('.nav-quick-links'));
 
-        /* 滑动页签栏要实时更新渐隐(滑到最右就该收掉提示) */
-        var bar = document.querySelector('.tab-bar');
-        if (bar) bar.addEventListener('scroll', syncHScrollHint, { passive: true });
+        /* 横滑容器要实时更新渐隐(滑到最右就该收掉提示)。
+           绑到 document 捕获阶段而非具体元素:成绩单表是动态生成的,
+           boot 时拿不到它,委托是唯一能覆盖后续节点的做法。 */
+        document.addEventListener('scroll', function(e) {
+            var t = e.target;
+            if (t && t.classList &&
+                (t.classList.contains('tab-bar') || t.classList.contains('pf-table-wrap'))) {
+                syncHScrollHint();
+            }
+        }, { capture: true, passive: true });
+
+        /* 成绩单表渲染完会主动派发 resize 来触发一次重算。
+           这条监听必须无条件挂上 —— 下面走 ResizeObserver 分支时
+           原本是不监听 resize 的,那样动态生成的表格就没机会被算到。 */
+        window.addEventListener('resize', syncHScrollHint);
 
         /* 字体加载完成、地址栏收合、横竖屏切换都会改尺寸 */
         if (typeof ResizeObserver !== 'undefined') {
@@ -218,7 +236,7 @@
                 measure();
                 syncHScrollHint();
             });
-            ['.data-nav', '.navbar', '.data-table', '.tab-bar'].forEach(function(s) {
+            ['.data-nav', '.navbar', '.data-table', '.tab-bar', '.pf-table-wrap'].forEach(function(s) {
                 var el = document.querySelector(s);
                 if (el) ro.observe(el);
             });

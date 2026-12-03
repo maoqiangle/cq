@@ -448,7 +448,7 @@
     </footer>
 
     <!-- 返回顶部 -->
-    <button class="cq-back-top" id="cqBackTop" type="button" title="返回顶部" aria-label="返回顶部">⬆</button>
+    <button class="cq-back-top" id="cqBackTop" type="button" title="返回顶部" aria-label="返回顶部"></button>
 
     <!-- 导入弹窗 -->
     <div class="import-overlay" id="importOverlay" style="display:none">
@@ -762,6 +762,7 @@
             '总命中数': 'fgm',
             '求和项:总命中数': 'fgm',
             '命中数': 'fgm',
+            '总命中': 'fgm',
             '两分出手数': 'fg2a',
             '求和项:两分出手数': 'fg2a',
             '两分出手': 'fg2a',
@@ -779,8 +780,19 @@
             '两分命中率': 'fg2pct',
             '两分率': 'fg2pct',
             '三分命中率': 'fg3pct',
-            '三分率': 'fg3pct'
+            '三分率': 'fg3pct',
+            // 本站导出 CSV 的命中率列带「%」后缀。不补这三个精确键的话,它们会走模糊匹配,
+            // 被「两分命中/三分命中」截胡成 fg2m/fg3m(实锤:导出250分回导后 score=13.9、fg2m=50)。
+            '总命中率%': 'fgpct',
+            '两分命中率%': 'fg2pct',
+            '三分命中率%': 'fg3pct'
         };
+
+        // 导入时必须忽略的派生/展示列(与 FIELDS_MAP 分开维护,因为映射表用真值判断,
+        // 没法用 null 表达「主动忽略」)。这些都是由原始计数推导出来的展示值:
+        //   '赛事'      — 由 season 经 seriesNameOf() 推导
+        //   '场均得分/板/助' — score/app 等派生值,若参与模糊匹配会命中「得分」反向覆盖原始 score
+        const IMPORT_IGNORE = new Set(['赛事', '场均得分', '场均板', '场均助']);
 
         let allData = []; // 当前视图使用的合集
         let manifest = null; // 全局清单
@@ -1187,6 +1199,14 @@
         function scopeBtnTxt(f) {
             return scopeInfo(f).year ? '切换到全数据集纪录' : '清除范围筛选';
         }
+        // 数据集口径名。只有一个赛季时,「全数据集」和「2025-2026 赛季」是同一批数据的两个
+        // 名字,说「全数据集」会让人以为还能往更早翻 —— 显式标赛季名更诚实。等第二个赛季录入,
+        // yearsList().length 变 2 自动回落「全数据集」,不必回来改代码。
+        // 返回**未转义**原文:两个调用点的转义时机不同(提示自行 esc,横幅整段再 esc)。
+        function datasetScopeLabel() {
+            const ys = yearsList();
+            return ys.length === 1 ? ys[0] + ' 赛季' : '全数据集';
+        }
 
         function seasonTotal() {
             // 不传参 = 走 currentFilters() 兜底(下面 scopedSeasonIds 内部同款逻辑)
@@ -1260,6 +1280,23 @@
         // ==================== 主查询引擎 ====================
         // 球员卡片分批渲染的批大小(与明细表分页解耦,卡片较重,取更小批)
         const PLAYER_BATCH = 24;
+        // execCommand 复制兜底:非安全上下文(如 http://127.0.0.1)clipboard API 不可用
+        function fallbackCopy(text) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                ta.remove();
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
         const Q = {
                 view: 'overview',
                 filters: {
@@ -1304,6 +1341,7 @@
                     this.applyFilters();
                     this.bindEvents();
                     this.switchView('overview');
+                    this.applyDeepLink(); // 深链 ?p=&s= 自动打开球员画像
                 },
 
                 syncThresholdUI() {
@@ -1682,7 +1720,7 @@
                     const parts = [];
 
                     const year = f.year || '';
-                    const yearTxt = year ? `${esc(year)} 赛季` : '全数据集';
+                    const yearTxt = year ? `${esc(year)} 赛季` : esc(datasetScopeLabel());
                     if (f.season.startsWith('series:')) {
                         const key = f.season.slice(7);
                         // 届数只在当前范围内统计(赛季 ∩ 系列):否则明年加完数据会显示跨季总数,
@@ -2683,7 +2721,7 @@
             if (!f.year && !f.season) { el.style.display = 'none'; return; }   // 全数据集:默认口径,无需横幅
             const scope = scopeInfo(f);
             const n = scope.n;
-            const yearTxt = scope.year ? `${scope.year} 赛季` : '全数据集';
+            const yearTxt = scope.year ? `${scope.year} 赛季` : datasetScopeLabel();
             let scopeTxt;
             if (scope.single) {
                 const s = seasonById(f.season);
@@ -2750,6 +2788,8 @@
             const fg2pct = fmt2(computedFg2Pct(d));
             const fg3pct = fmt2(computedFg3Pct(d));
             document.getElementById('modalTitle').textContent = d.player;
+            // 冒烟测试稳定锚点:深链自动开弹窗后靠它核对人名
+            document.getElementById('modalTitle').dataset.player = d.player;
             document.getElementById('modalBody').innerHTML = `
                 <div class="detail-header">
                     ${scopeLabel}
@@ -2787,11 +2827,85 @@
                     <div class="detail-stat"><div class="ds-value">${d.fg2m}/${d.fg2a}</div><div class="ds-label">两分</div></div>
                     <div class="detail-stat"><div class="ds-value">${d.fg3m}/${d.fg3a}</div><div class="ds-label">三分</div></div>
                     <div class="detail-stat"><div class="ds-value">${d.fgm}/${d.fga}</div><div class="ds-label">总投篮</div></div>
+                </div>
+                <div class="pf-links">
+                    <a class="pf-link pf-link-primary" href="player.html?p=${encodeURIComponent(d.player)}">📈 查看完整成绩单<span class="pf-arrow">→</span></a>
+                    <button type="button" class="pf-link" id="pfCopyLink"><span class="pf-ico">🔗</span>复制分享链接</button>
                 </div>`;
+            this._modalSeason = season || '';
+            this.syncPlayerParam(d.player);
             document.getElementById('modalOverlay').style.display = 'flex';
+            const copyBtn = document.getElementById('pfCopyLink');
+            if (copyBtn) copyBtn.addEventListener('click', () => this.copyPlayerLink(d.player, copyBtn));
         },
 
-        closeModal() { document.getElementById('modalOverlay').style.display = 'none'; },
+        // ===== 成绩单深链(?p=球员[&s=届次]) =====
+        // replaceState 而非 pushState:翻弹窗不堆历史条目,后退键语义留给真实页面跳转。
+        syncPlayerParam(name) {
+            try {
+                const u = new URL(window.location.href);
+                if (name) {
+                    u.searchParams.set('p', name);
+                    const s = this._modalSeason || '';
+                    if (s) u.searchParams.set('s', s); else u.searchParams.delete('s');
+                } else {
+                    u.searchParams.delete('p');
+                    u.searchParams.delete('s');
+                }
+                history.replaceState(null, '', u.toString());
+            } catch (e) { /* 老环境静默降级,不影响弹窗本身 */ }
+        },
+
+        copyPlayerLink(name, btn) {
+            const u = new URL(window.location.href);
+            u.search = '';
+            u.searchParams.set('p', name);
+            const s = this._modalSeason || '';
+            if (s) u.searchParams.set('s', s);
+            const text = u.toString();
+            // 就地反馈:按钮本身变绿打勾,1.8s 后还原。toast 照旧保留,
+            // 因为它是站内统一的兜底通道(降级复制失败时也要说话)。
+            const restore = () => {
+                if (!btn) return;
+                btn.disabled = false;
+                btn.classList.remove('pf-link-done');
+                btn.innerHTML = '<span class="pf-ico">🔗</span>复制分享链接';
+            };
+            const done = () => {
+                showToast('🔗 分享链接已复制', 'success');
+                if (!btn) return;
+                btn.disabled = true;
+                btn.classList.add('pf-link-done');
+                btn.innerHTML = '<span class="pf-ico">✓</span>已复制';
+                setTimeout(restore, 1800);
+            };
+            const fail = () => showToast('复制失败，请手动复制地址栏链接', 'error');
+            // navigator.clipboard 仅安全上下文可用;file:// 或 http+IP 时降级 execCommand
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text) ? done() : fail(); });
+            } else {
+                fallbackCopy(text) ? done() : fail();
+            }
+        },
+
+        applyDeepLink() {
+            const sp = new URLSearchParams(window.location.search);
+            const name = (sp.get('p') || '').trim();
+            if (!name) return;
+            const season = (sp.get('s') || '').trim();
+            if (!allData.some(r => r.player === name)) {
+                showToast(`未找到球员「${name}」，可能链接已过期`, 'error', 4000);
+                return;
+            }
+            // s 对不上该球员的届次(数据被删/链接抄错)→ 回落累计口径,不报错
+            const hit = season ? allData.find(r => r.player === name && r.season === season) : null;
+            this.showPlayerDetail(name, hit ? hit.season : '');
+        },
+
+        closeModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+            this.syncPlayerParam(null);
+        },
 
         handleSort(col) {
             if (this.sort.col === col) this.sort.asc = !this.sort.asc;
@@ -3091,17 +3205,31 @@
     };
 
     // ==================== 导入功能 ====================
+    // 模糊匹配键按长度降序预排:否则短键会截胡长键
+    //   实测:「三分出手数(场)」被短键「出手数」抢走 → fga(应为 fg3a);
+    //        「求和项:三分命中率」被「三分命中」抢走 → fg3m(应为 fg3pct)。
+    const FUZZY_KEYS = Object.keys(FIELDS_MAP).sort((a, b) => b.length - a.length);
+
     function mapColumns(headers) {
-      const mapping = {};
+      const mapping = {};          // 列名(原始) → 字段名 / null(忽略)
+      const takenFields = new Set();
+      // 单遍、按列原始顺序:精确命中优先,否则「最长键优先」模糊匹配。
+      // 同一字段只认第一个命中的列(先到先得)——本站导出的 CSV 原始列永远
+      // 排在派生列之前,因此回导时派生值不可能反向覆盖原始字段。
       headers.forEach(h => {
         const hTrim = h.trim();
-        if (FIELDS_MAP[hTrim]) mapping[hTrim] = FIELDS_MAP[hTrim];
-        else {
-          // 模糊匹配
-          for (const [key, val] of Object.entries(FIELDS_MAP)) {
-            if (hTrim.includes(key)) { mapping[hTrim] = val; break; }
+        if (IMPORT_IGNORE.has(hTrim)) { mapping[h] = null; return; }
+        let field = FIELDS_MAP[hTrim] || null;
+        if (!field) {
+          for (const key of FUZZY_KEYS) {
+            if (hTrim.includes(key)) { field = FIELDS_MAP[key]; break; }
           }
-          if (!mapping[hTrim]) mapping[hTrim] = null;
+        }
+        if (field && !takenFields.has(field)) {
+          mapping[h] = field;
+          takenFields.add(field);
+        } else {
+          mapping[h] = null;
         }
       });
       return mapping;
@@ -3180,8 +3308,8 @@
         const colMap = mapColumns(headers);
         const mappingDiv = document.getElementById('mappingTable');
         mappingDiv.innerHTML = headers.map(h => {
-            const field = colMap[h.trim()];
-            const status = field ? '✅ 已映射' : '❌ 未匹配';
+            const field = colMap[h];
+            const status = field ? '✅ 已映射' : (IMPORT_IGNORE.has(h.trim()) ? '⏭ 派生列,自动忽略' : '❌ 未匹配');
             const fieldLabel = field ? field : '(忽略)';
             const required = ['player','app'].includes(field) ? ' *' : '';
             return `<div class="mapping-row"><span class="mp-src">${esc(h)}</span><span class="mp-arrow">→</span><span class="mp-dest">${esc(fieldLabel)}${required}</span><span class="mp-status">${status}</span></div>`;
@@ -3253,6 +3381,7 @@
         importedSeasonId = e.target.value.trim();
     });
 
+    window.Q = Q;   // 控制台调试/自动化测试入口
     Q.init();
 
     // ==================== 苍穹氛围层交互(纯增强,失败也不影响数据功能) ====================
