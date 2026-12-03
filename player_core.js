@@ -44,8 +44,10 @@
             script.src = DATA_DIR + '/' + entry.file.replace(/\.json$/i, '.js');
             script.async = false;
             script.onload = () => resolve((global.__SEASONS__ || {})[seasonId] || []);
-            script.onerror = () => { console.warn('加载 ' + entry.file + ' 失败');
-                resolve([]); };
+            script.onerror = () => {
+                console.warn('加载 ' + entry.file + ' 失败');
+                resolve([]);
+            };
             document.head.appendChild(script);
         });
     }
@@ -159,7 +161,7 @@
         cup: [
             ['champions', '冠军'],
             ['captain', '队长'],
-            ['mvp', '最佳球员']
+            ['mvp', 'FMVP']
         ],
         allstar: [
             ['members', '冠军成员'],
