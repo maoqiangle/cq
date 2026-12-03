@@ -6,11 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>球员成绩单 · 苍穹俱乐部</title>
     <link rel="icon" href="logo.jpg" type="image/jpeg">
-    <!-- 顺序即依赖:data → player_core → 本页内联(defer 保持文档序执行) -->
+    <!-- 顺序即依赖:data → player_core → pinyin-pro → mobile(defer 保持文档序执行) -->
     <script defer src="data/manifest.js"></script>
     <script defer src="data/honors.js"></script>
     <script defer src="player_core.js"></script>
-    <!-- mobile.js 在本页只用到一件事:明细表横滑渐隐的「滑到底收提示」开关。 -->
+    <!-- pinyin-pro:浏览器 UMD 构建,暴露全局 pinyinPro。约 20KB(gzip)。
+         若 CDN 加载失败,页面不报错,nameToSlug 会自动返回 '',复制链接退回 URL 编码版。 -->
+    <script defer src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
     <script defer src="mobile.js"></script>
     <link rel="stylesheet" href="match-data.css">
     <link rel="stylesheet" href="mobile.css">
@@ -20,9 +22,7 @@
         
          :root {
             --pf-up: #22c55e;
-            /* 与 --green 同值:环比上升 */
             --pf-down: #f97316;
-            /* 与 --orange 同值:环比下降 */
         }
         
         .pf-wrap {
@@ -40,9 +40,6 @@
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
-        /* 顶部返回链接:ghost 胶囊,复用 .pf-btn 的三支笔语言,但小一号、低调一档。
-           ⚠️ 不在此设 min-height:移动端 44px 触控锁由 mobile.css 的
-           `.pf-crumb a{min-height:44px}` 兜底,内联样式最后加载会覆盖它,故留空。 */
         
         .pf-crumb a {
             display: inline-flex;
@@ -133,7 +130,6 @@
             gap: 10px;
             flex-wrap: wrap;
         }
-        /* 工具栏按钮组:统一「悬停上浮 + 金色光晕 + 可见焦点环」三支笔。 */
         
         .pf-btn {
             background: rgba(255, 255, 255, .04);
@@ -189,7 +185,6 @@
         .pf-btn:hover .pf-arrow {
             transform: translateX(3px);
         }
-        /* 主按钮:实心金,文字色用 --purple。 */
         
         .pf-btn-primary {
             background: var(--gradient-gold);
@@ -249,8 +244,6 @@
             font-weight: 400;
             margin-left: 4px;
         }
-        /* 「本赛季荣誉」独立卡:第一行三张数字卡,荣誉卡跨整行放下面。
-           别把荣誉塞回第三列 —— 荣誉条数不定,和定高数字卡并排必然一边翘。 */
         
         .pf-toc-honor {
             grid-column: 1 / -1;
@@ -361,11 +354,6 @@
             border: 1px solid var(--border);
             border-radius: var(--radius);
         }
-        /* ---------- 赛季荣誉 ----------
-           数据源 data/honors.js,口径解析全在 player_core.js 的 loadHonors/honorsForPlayer。
-           配色复用 match-data.css 的 tone 变量(.sb-<tone> 提供 --_soft/--_ink/--_edge)。
-           ⚠️ tone 类必须挂在**行容器**上而不是只有徽章上:CSS 自定义属性是继承的,
-           挂在兄弟节点 .sg-badge 上的话 .honor-chip 取不到 --_soft,会静默退化成兜底灰。 */
         
         .pf-honor-head {
             display: flex;
@@ -393,7 +381,6 @@
             flex-wrap: wrap;
             gap: 8px;
         }
-        /* .sg-badge 基础类自带 margin-right:10px,这里行距由 gap 统一控制 */
         
         .pf-honor-row .sg-badge {
             margin-right: 0;
@@ -464,7 +451,6 @@
             .pf-name {
                 font-size: 21px;
             }
-            /* KPI 三张数字卡并排:单列时 3 张 80px 卡吃掉整屏首屏。 */
             .pf-toc {
                 grid-template-columns: repeat(3, 1fr);
                 gap: 8px;
@@ -482,7 +468,6 @@
                 font-size: 10px;
                 margin-left: 2px;
             }
-            /* 360px 下荣誉卡内容宽约 292px:挤不进就 flex-wrap 自动折到第二行。 */
             .pf-honor-row {
                 gap: 6px;
             }
@@ -511,7 +496,6 @@
                 justify-content: center;
                 min-height: 44px;
             }
-            /* 逐届明细表:首列瘦身 + 允许折行,把横向空间还给数据。 */
             .pf-table {
                 font-size: 12px;
                 min-width: 720px;
@@ -528,7 +512,6 @@
                 width: 104px;
                 min-width: 104px;
             }
-            /* 徽章独占一行、系列名第二行单行显示,避免「全明星/赛」断词。 */
             .pf-table td:first-child {
                 white-space: normal;
             }
@@ -557,22 +540,24 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <script>
-        // head 里的 defer 链是 manifest.js → player_core.js;本内联脚本属于「解析期执行」,
-        // 早于 defer 脚本运行,所以不能在顶层捕获 window.QPlayerCore —— 必须等
-        // DOMContentLoaded(defer 脚本已全部执行完)再取值、再跑 main()。
+        // head 里的 defer 链是 manifest → honors → player_core → pinyin-pro → mobile;
+        // 本内联脚本属于「解析期执行」,早于 defer 脚本运行,所以不能在顶层捕获
+        // window.QPlayerCore / window.pinyinPro —— 必须等 DOMContentLoaded
+        // (defer 脚本已全部执行完)再取值、再跑 main()。
         (function() {
             'use strict';
             let C = null; // 由 main() 在 DOMContentLoaded 后赋值
 
             /* ============================================================
-             * 系列 → tone 映射(2026-12-03 修复)
+             * 1. 系列 → tone 映射(2026-12-03 修复,保留)
+             *
              * 根因:manifest 的 season 条目只有 {id,name,file},没有 tone 字段;
              * player_core.js 的 manifestSeries 构造 m[key] 时全部兜底成 'gold',
-             * 导致 seriesMeta 对 L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一种色。
-             * 这里在视图层维护「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的色名
-             * (gold / purple / fire / cyan / green / orange / red),CSS 的 .sb-<tone>
+             * 导致 seriesMeta 对 L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一色。
+             * 这里在视图层维护「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的
+             * 色名 (gold/purple/fire/cyan/green/orange/red),CSS 的 .sb-<tone>
              * 类才能命中并提供 --_soft/--_ink/--_edge。
-             * ⚠️ 想换色只改这张表,不要动 player_core.js(改 core 会影响数据中心等其他页)。
+             * ⚠️ 想换色只改这张表,不要动 player_core.js(改 core 会影响其他页)。
              * ============================================================ */
             const SERIES_TONE = {
                 S: 'purple', // 苍穹杯 → 紫
@@ -580,53 +565,99 @@
                 L: 'gold' // 联赛3V3 → 金
             };
 
-            // 把 'L05' / 'S34' / 'Q11' / 'L' 统一提取成系列字母 'L' / 'S' / 'Q'。
-            // 提取失败(纯数字、空)返回 ''。
             function seriesKeyOf(sid) {
                 const m = String(sid == null ? '' : sid).match(/^([A-Za-z]+)/);
                 return m ? m[1].toUpperCase() : '';
             }
 
-            // 系列字母 → tone;查不到走 'gold' 兜底(保证至少有颜色,不退灰)。
             function toneOfSeries(key) {
                 const k = seriesKeyOf(key);
                 return SERIES_TONE[k] || 'gold';
             }
 
-            // 由届号 sid 拼出 sb-<tone> 类。这是 honor-chip / sg-badge 着色的唯一入口,
-            // 所有需要 tone 的地方都必须走它,否则会退回「全 gold」或「兜底灰」。
+            // 由届号 sid 拼出 sb-<tone> 类。honor-chip / sg-badge 着色的唯一入口。
             function badgeToneClass(sid) {
                 return ' sb-' + toneOfSeries(sid);
             }
 
             /* ============================================================
-             * 生成用于复制的分享链接(2026-12-03 修复)
+             * 2. 球员名 → 拼音 slug(pinyin-pro 自动生成版)
              *
-             * 问题:直接分享含汉字参数的链接(如 ?p=雷)到微信,微信的链接识别
-             * 会把汉字当作非 URL 文本截断,导致打开后参数丢失、跳不到目标球员。
+             * 为什么:微信聊天框会把 URL 里的汉字当普通文本截断,?p=雷 发过去
+             * 参数就丢了。URL 编码版 ?p=%E9%9B%B7 虽能用但难看。拼音 slug 后
+             * 链接是 ?p=lei —— 纯 ASCII,微信不截断、复制也干净。
              *
-             * 方案:始终返回 encodeURIComponent 编码后的 URL(?p=%E9%9B%B7)。
-             *   - 微信/QQ/浏览器都能 100% 正确识别,不会丢参数;
-             *   - 浏览器地址栏会自动美化显示解码后的中文,用户视觉上仍看到「雷」;
-             *   - 接收方页面用 URLSearchParams 读参数时会自动解码回原文,功能无差异。
+             * 实现:用 pinyin-pro 的姓氏模式(解决 曾/单/解 等多音字)+ 去声调 +
+             * 过滤非汉字。CDN 加载失败时 nameToSlug 返回 '',复制链接自动退回
+             * URL 编码版(保证可用)。
              *
-             * 之前那版为了「复制出来好看」而返回汉字,牺牲了跨平台可靠性,
-             * 本版改为可靠优先 —— 这是分享链接的硬性要求。
+             * 手动覆盖:如果 pinyin-pro 对某个姓名判断错误,在 MANUAL_SLUG_OVERRIDE
+             * 里加一行即可,优先级最高。
              * ============================================================ */
-            function buildCopyUrl() {
+            const MANUAL_SLUG_OVERRIDE = {
+                // '单田芳': 'shantianfang', // 示例:若自动生成是 dantianfang,在此覆盖
+            };
+
+            // slug 缓存,避免同一次会话内重复调用 pinyin-pro(球员多时省 CPU)
+            const _slugCache = {};
+
+            function nameToSlug(name) {
+                const n = String(name == null ? '' : name).trim();
+                if (!n) return '';
+
+                // 1. 手动覆盖优先
+                if (MANUAL_SLUG_OVERRIDE[n]) return MANUAL_SLUG_OVERRIDE[n];
+
+                // 2. 缓存命中
+                if (_slugCache[n] !== undefined) return _slugCache[n];
+
+                // 3. pinyin-pro 自动转换
+                let slug = '';
                 try {
-                    const u = new URL(window.location.href);
-                    const p = u.searchParams.get('p'); // 已自动解码为原始文本
-                    if (p) {
-                        return u.origin + u.pathname + '?p=' + encodeURIComponent(p);
+                    if (typeof pinyinPro !== 'undefined' && pinyinPro && typeof pinyinPro.pinyin === 'function') {
+                        // mode:'surname' 启用姓氏多音字识别;toneType:'none' 去声调;
+                        // nonZh:'removed' 过滤掉名字里可能出现的空格/间隔符等非汉字。
+                        const raw = pinyinPro.pinyin(n, {
+                            toneType: 'none',
+                            mode: 'surname',
+                            nonZh: 'removed'
+                        });
+                        slug = String(raw || '').replace(/\s+/g, '').toLowerCase();
                     }
-                    return window.location.href;
                 } catch (e) {
-                    // URL 解析失败(极老浏览器/异常 href),退回原始值
-                    return window.location.href;
+                    console.warn('[slug] pinyin-pro 转换失败,退回编码链接', e);
+                    slug = '';
                 }
+
+                _slugCache[n] = slug;
+                return slug;
             }
 
+            // 名字 → 分享 URL。slug 可用时输出 ?p=lei,否则退回 ?p=%E9%9B%B7。
+            function buildShareUrl(name) {
+                const base = window.location.origin + window.location.pathname;
+                const slug = nameToSlug(name);
+                if (slug) return base + '?p=' + slug;
+                return base + '?p=' + encodeURIComponent(name || '');
+            }
+
+            /* ============================================================
+             * 3. 从 rows 中探测名字字段(不同版本字段名可能不同)
+             * ============================================================ */
+            const NAME_FIELD_CANDIDATES = ['name', 'player', 'playerName', '球员', 'pname'];
+
+            function pickNameField(rows) {
+                if (!rows || !rows.length) return 'name';
+                const sample = rows[0] || {};
+                for (let i = 0; i < NAME_FIELD_CANDIDATES.length; i++) {
+                    if (sample[NAME_FIELD_CANDIDATES[i]] !== undefined) return NAME_FIELD_CANDIDATES[i];
+                }
+                return 'name';
+            }
+
+            /* ============================================================
+             * 4. 通用工具
+             * ============================================================ */
             function toast(msg, type) {
                 if (!C) return;
                 const container = document.getElementById('toastContainer');
@@ -646,7 +677,6 @@
                 return s ? s[0].toUpperCase() : '?';
             }
 
-            // 涨跌标识:与逐届明细表同口径 —— 和「上一届」的场均比,manifest 时间序定先后
             function deltaMark(cur, prev) {
                 if (prev == null || !(prev.app > 0) || !(cur.app > 0)) return '';
                 const d = C.avgExact(cur.score, cur.app) - C.avgExact(prev.score, prev.app);
@@ -704,12 +734,9 @@
                     '<a class="pf-btn pf-btn-primary" href="match-data.html">去赛事数据中心看看 →</a></div>';
             }
 
-            // 本赛季荣誉卡片。口径:
-            //   ① 只列当前赛季 —— loadHonors 已按 manifest.latestSeasonYear 过滤;
-            //   ② 无荣誉显示「暂无荣誉」占位(拍板口径);
-            //   ③ 荣誉数据源不可用(__HONORS__ 没加载)时整块不渲染 ——
-            //      不能把「加载失败」说成「暂无荣誉」,那是两回事。
-            // 同一届的多个标签归并成一个 chip;tone 类挂行容器,徽章与 chip 共享颜色。
+            /* ============================================================
+             * 5. 荣誉卡
+             * ============================================================ */
             function honorCard(rep, manifest, honors) {
                 const year = (honors && honors.seasonYear) || (manifest && manifest.latestSeasonYear) || '';
                 const head = '<div class="pf-honor-head">' +
@@ -734,10 +761,7 @@
                 if (!groups.length) return head + '<div class="pf-honor-none">暂无荣誉</div>';
                 return head + groups.map(g => {
                     const meta = C.seasonById(manifest, g.sid) || {};
-                    // tone 由系列字母决定(S/Q/L 各自一色),不再走 seriesMeta 的兜底
                     const tone = badgeToneClass(g.sid);
-                    // 名称自带的届号尾巴要去掉(徽章已经显过 S29)。manifest 里联赛名写作
-                    // 「联赛3V3 L4」而 sid 是 L05 —— 两种写法都得剥。
                     const short = g.sid.replace(/^([A-Za-z]+)0*(\d+)$/, (mm, a, b) => a + b);
                     let label = meta.name || '';
                     [g.sid, short].forEach(sfx => {
@@ -751,10 +775,12 @@
                 }).join('');
             }
 
+            /* ============================================================
+             * 6. 主渲染
+             * ============================================================ */
             function renderReport(rep, manifest, honors) {
                 const agg = rep.agg;
                 const rowsN = rep.byRank.length;
-                // seriesChips:同样按系列字母取 tone,不再从 seriesMeta.tone 拿(那是全 gold)
                 const seriesChips = rep.seriesKeys.map(k => {
                     const m = C.seriesMeta(manifest, k);
                     return '<span class="season-badge sb-' + toneOfSeries(k) + '">' + C.esc(m.name) + '</span>';
@@ -765,7 +791,6 @@
                 const trs = rep.byRank.map((r, i) => {
                     const prev = i > 0 ? rep.byRank[i - 1] : null;
                     const meta = C.seasonById(manifest, r.season);
-                    // manifest name 形如「苍穹杯 S29」,已含届号;徽章里显示过 S29 后,标签去掉尾部重复
                     let label = meta && meta.name ? meta.name : r.season;
                     if (label.endsWith(' ' + r.season)) label = label.slice(0, -(r.season.length + 1));
                     const cls = (i === rowsN - 1 ? ' class="pf-latest"' : '');
@@ -787,11 +812,12 @@
                     seriesChips + '</div>' +
                     '</div>' +
                     '<div class="pf-actions">' +
-                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制本页链接</button>' +
+                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制分享链接</button>' +
+                    // 「在数据中心查看」传编码名:match-data.html 不认 slug,且这是站内跳转,
+                    // 不经过微信,保持原样即可。
                     '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(rep.name) + '">在数据中心查看</a>' +
                     '</div>' +
                     '</div>' +
-                    /* 3 列网格:第一行三张同类型数字卡,荣誉卡 grid-column:1/-1 落第二行整行。 */
                     '<div class="pf-toc">' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">累计得分</div><div class="pf-toc-value">' + agg.score + '<small>分</small></div></div>' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">场均得分</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.score, agg.app)) + '<small>分/场</small></div></div>' +
@@ -807,14 +833,13 @@
                     '</div>';
 
                 document.title = rep.name + ' · 球员成绩单 · 苍穹俱乐部';
-                /* 表格是此刻才动态生成的,mobile.js 启动时观察不到它。
-                   派发一次 resize 让它重算「右缘渐隐该不该显示」。 */
                 window.dispatchEvent(new Event('resize'));
 
                 const copy = document.getElementById('pfCopy');
                 if (copy) copy.addEventListener('click', () => {
-                    const text = buildCopyUrl();
-                    const done = () => toast('🔗 链接已复制，可直接分享到微信', 'success');
+                    // 直接基于 rep.name 生成分享链接:slug 成功 → ?p=lei;失败 → ?p=%E9%9B%B7
+                    const text = buildShareUrl(rep.name);
+                    const done = () => toast('🔗 分享链接已复制，可直接发微信', 'success');
                     const fail = () => toast('复制失败，请手动复制地址栏链接', 'error');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(text).then(done, () => (fb(text) ? done() : fail()));
@@ -823,7 +848,6 @@
                     }
                 });
 
-                // 降级复制:clipboard API 不可用(非 HTTPS / 老浏览器)时走 execCommand
                 function fb(x) {
                     try {
                         const ta = document.createElement('textarea');
@@ -841,22 +865,48 @@
                 }
             }
 
+            /* ============================================================
+             * 7. 入口
+             * ============================================================ */
             async function main() {
-                C = window.QPlayerCore; // defer 脚本此刻已就绪
+                C = window.QPlayerCore;
                 const sp = new URLSearchParams(window.location.search);
-                const name = (sp.get('p') || '').trim();
+                const raw = (sp.get('p') || '').trim();
+
                 if (!C) {
                     document.getElementById('pfRoot').innerHTML =
                         '<div class="pf-empty"><h2>成绩单核心脚本加载失败</h2><p>请检查 player_core.js 是否存在。</p></div>';
                     return;
                 }
-                if (!name) {
+                if (!raw) {
                     renderNotFound('');
                     return;
                 }
+
                 try {
                     const manifest = await C.loadManifest();
                     const rows = C.mergeLocal(await C.ensureAllLoaded(manifest));
+
+                    // 解析 p 参数:兼容三种入参
+                    //   ?p=lei          → 拼音 slug,遍历 rows 找出匹配的球员名
+                    //   ?p=雷           → 汉字名,直接用
+                    //   ?p=%E9%9B%B7    → URLSearchParams 已解码成「雷」,走上一行
+                    let name = raw;
+                    const looksLikeSlug = /^[a-z0-9]+$/i.test(raw);
+                    if (looksLikeSlug) {
+                        const field = pickNameField(rows);
+                        const seen = {};
+                        for (let i = 0; i < rows.length; i++) {
+                            const cand = rows[i][field];
+                            if (!cand || seen[cand]) continue;
+                            seen[cand] = 1;
+                            if (nameToSlug(cand) === raw.toLowerCase()) {
+                                name = cand;
+                                break;
+                            }
+                        }
+                    }
+
                     const rep = C.buildReport(rows, manifest, name);
                     if (!rep) {
                         renderNotFound(name);
@@ -871,6 +921,7 @@
                         '<div class="pf-empty"><h2>数据加载失败</h2><p>' + C.esc(e.message) + '</p></div>';
                 }
             }
+
             if (document.readyState === 'loading')
                 document.addEventListener('DOMContentLoaded', main);
             else
