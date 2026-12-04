@@ -520,6 +520,10 @@
 
     <!-- 数据入口:通过 <script> 标签加载,file:// 双击打开也能工作 -->
     <script src="data/manifest.js"></script>
+    <!-- player_core.js 只挂 window.QPlayerCore(IIFE,无全局泄漏)。本页借用它的
+         拼音 slug 表,保证「数据中心 → 成绩单」的分享链接两边同一口径。
+         改这里的逻辑前先读 player_core.js 顶部注释。 -->
+    <script src="player_core.js"></script>
     <script>
         // ==================== 存储 & 常量 ====================
         const STORAGE_KEY = 'cq_season_data_v3'; // 本地临时导入缓存
@@ -685,7 +689,8 @@
         function resolvePresets() {
             const n = seasonTotal();
             if (_presetCache.n === n && _presetCache.list) return _presetCache;
-            const list = PRESET_SPEC.map(spec => spec.id === 'all' ? {
+            const list = PRESET_SPEC.map(spec => spec.id === 'all' ?
+                {
                     id: 'all',
                     label: '全部',
                     scope: null,
@@ -795,6 +800,7 @@
         const IMPORT_IGNORE = new Set(['赛事', '场均得分', '场均板', '场均助']);
 
         let allData = []; // 当前视图使用的合集
+        let SLUGS = null; // 拼音 slug 查找表 {byName, bySlug},rebuildAllData 时重建
         let manifest = null; // 全局清单
         const seasonCache = {}; // 内存缓存:{ L05: [...] }
         let importedRows = [];
@@ -872,7 +878,36 @@
             seasonsData.forEach(put);
             stored.forEach(put); // localStorage 里的覆盖已加载赛季里的同 key 记录
             allData = [...merged.values()];
+            // 拼音查找表随数据重建(名册 = 数据里出现过的球员名)。player_core.js 没加载
+            // 成功时留 null,下游 slugOf/resolvePlayerParam 会自动回落中文名,链接不会坏。
+            SLUGS = window.QPlayerCore ?
+                window.QPlayerCore.playerSlugMaps(
+                    [...new Set(allData.map(r => r.player).filter(Boolean))].map(name => ({
+                        name
+                    }))) :
+                null;
             return allData;
+        }
+
+        // ---------- 分享链接的拼音参数(2026-12-04,与 player.html 同一口径) ----------
+        // 微信不把 ?p=%E9%9B%B7... 识别成可点链接,所以 ?p= 用拼音(leipixie)。
+        // 转不了(表外字/撞车)→ 回落中文名,数据永不丢;player_core.js 缺失时同样回落。
+        function playerLinkParam(name) {
+            const C = window.QPlayerCore;
+            return C ? C.slugOf(name, SLUGS) : name;
+        }
+        // 本函数返回的是「链接参数值」(拼音或中文名),仅用于写 URL / 比对当前 URL。
+        // 不要拿它去 allData 里查数据 —— 拼音命中时它不等于球员名,那种场景用
+        // playerOfParam(先把参数解析回球员名)。
+        function playerOfParam(value) {
+            const C = window.QPlayerCore;
+            if (C && SLUGS) {
+                const hit = C.resolvePlayerParam(value, SLUGS);
+                if (hit) return hit;
+            }
+            // 核心脚本/查找表缺席:中文名照旧可用;纯拼音参数(ASCII 且名册无此人)
+            // 明确返回 null,让调用方报「链接已过期」,而不是弹一个空画像。
+            return allData.some(r => r.player === value) ? value : null;
         }
 
         function saveImported(rows) {
@@ -2029,7 +2064,8 @@
                     } else {
                         // 分桶按「当前范围内总届数」自适应:范围只有 3 届时用 10 届档没意义。
                         // 桶上界取 min(预设, n),保证任何范围下每个桶都可能非空。
-                        const depthBuckets = n >= 13 ? [
+                        const depthBuckets = n >= 13 ?
+                            [
                                 [1, 1],
                                 [2, 3],
                                 [4, 6],
@@ -2037,17 +2073,20 @@
                                 [10, 12],
                                 [13, n]
                             ] :
-                            n >= 7 ? [
+                            n >= 7 ?
+                            [
                                 [1, 1],
                                 [2, 3],
                                 [4, 5],
                                 [6, n]
                             ] :
-                            n >= 3 ? [
+                            n >= 3 ?
+                            [
                                 [1, 1],
                                 [2, 2],
                                 [3, n]
-                            ] : [
+                            ] :
+                            [
                                 [1, 1],
                                 [2, n]
                             ];
@@ -2829,7 +2868,7 @@
                     <div class="detail-stat"><div class="ds-value">${d.fgm}/${d.fga}</div><div class="ds-label">总投篮</div></div>
                 </div>
                 <div class="pf-links">
-                    <a class="pf-link pf-link-primary" href="player.html?p=${encodeURIComponent(d.player)}">📈 查看完整成绩单<span class="pf-arrow">→</span></a>
+                    <a class="pf-link pf-link-primary" href="player.html?p=${encodeURIComponent(playerLinkParam(d.player))}">📈 查看完整成绩单<span class="pf-arrow">→</span></a>
                     <button type="button" class="pf-link" id="pfCopyLink"><span class="pf-ico">🔗</span>复制分享链接</button>
                 </div>`;
             this._modalSeason = season || '';
@@ -2845,7 +2884,9 @@
             try {
                 const u = new URL(window.location.href);
                 if (name) {
-                    u.searchParams.set('p', name);
+                    // 写入地址栏的 ?p= 用拼音(微信才会把链接识别成可点的);
+                    // allData 查询早在 showPlayerDetail 入口就用真实球员名做完了。
+                    u.searchParams.set('p', playerLinkParam(name));
                     const s = this._modalSeason || '';
                     if (s) u.searchParams.set('s', s); else u.searchParams.delete('s');
                 } else {
@@ -2859,7 +2900,7 @@
         copyPlayerLink(name, btn) {
             const u = new URL(window.location.href);
             u.search = '';
-            u.searchParams.set('p', name);
+            u.searchParams.set('p', playerLinkParam(name));
             const s = this._modalSeason || '';
             if (s) u.searchParams.set('s', s);
             const text = u.toString();
@@ -2890,11 +2931,13 @@
 
         applyDeepLink() {
             const sp = new URLSearchParams(window.location.search);
-            const name = (sp.get('p') || '').trim();
-            if (!name) return;
+            const raw = (sp.get('p') || '').trim();
+            if (!raw) return;
             const season = (sp.get('s') || '').trim();
-            if (!allData.some(r => r.player === name)) {
-                showToast(`未找到球员「${name}」，可能链接已过期`, 'error', 4000);
+            // 参数先解析回球员名(兼容旧中文链接 + 新拼音链接)
+            const name = playerOfParam(raw);
+            if (!name) {
+                showToast(`未找到球员「${raw}」，可能链接已过期`, 'error', 4000);
                 return;
             }
             // s 对不上该球员的届次(数据被删/链接抄错)→ 回落累计口径,不报错

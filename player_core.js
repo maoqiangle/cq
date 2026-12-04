@@ -24,6 +24,76 @@
         return String(s == null ? '' : s).replace(/[&<>"']/g, c => _ESC_MAP[c]);
     }
 
+    // ---------- 分享链接的拼音 slug ----------
+    // 为什么:微信不会把 ?p=%E9%9B%B7%E7%9A%AE%E9%9E%8B 识别成可点链接,中文参数
+    // 分享出去就是一串死字符。把球员名转拼音(雷皮鞋→leipixie)当参数,链接可点。
+    // 2026-12-04 老板拍板「自动识别匹配,不增加文件」——所以不落地映射表文件,
+    // 而是在这里内联一份「按现有名册实际用字定制」的汉字→拼音表,运行时从名册派生。
+    // 表按名单逐字校对过(曾→zeng、角→jiao、乐→le 均取人名实际读音),
+    // 73 人无碰撞;「牧/师」按规范 mu/shi 入库,实际出链走原文 Veto(见 _hanziToPinyin)。
+    // 新球员带来表外字时 slugOf 返回空 → 链接自动回落中文名,数据永不丢。
+    const _HANZI_PINYIN = (() => {
+        const raw = '小xiao雷lei皮pi鞋xie卡ka戴dai琪qi轩xuan闪shan电dian侠xia妃fei子zi吹chui杨yang大da秦qin三san猪zhu得de分fen王wang牧mu师shi撸lu十shi虫chong玫mei瑰gui魔mo正zheng经jing喵miao蓝lan莓mei少shao女nv阿a哲zhe文wen公gong俏qiao雨yu拉la瓦wa妖yao刀dao姬ji黑hei猫mao打da铁tie底di角jiao李li龙long熊xiong曾zeng婉wan之zhi林lin北bei九jiu日ri碌lu柚you特te宁ning老lao鱼yu干gan夜ye店dian登deng陶tao泽ze如ru石shi头tou长chang沙sha冠guan希xi幕mu落luo峰feng初chu心xin格ge里li芬fen包bao周zhou阳yang廷ting煤mei板ban男nan摩mo天tian轮lun细xi白bai迪di琴qin佐zuo骚sao韦wei青qing海hai洋yang朱zhu竹zhu清qing布bu兰lan妮ni意yi识shi可ke乐le凳deng云yun帆fan记ji修xiu果guo杜du旭xu宫gong城cheng良liang田tian汐xi若ruo妋you不bu人ren水shui享xiang诺nuo比bi';
+        const map = {};
+        for (const m of raw.matchAll(/([\u4e00-\u9fa5])([a-z]+)/g)) map[m[1]] = m[2];
+        return map;
+    })();
+
+    // 逐字转写:汉字查表(表外字返回 '' 表示转不了),字母数字转小写,其余符号丢弃。
+    // 任一汉字不在表里 → 整体返回 ''(半拼音半中文的 slug 既难读又易撞车,不如不用)。
+    function _hanziToPinyin(name) {
+        let out = '';
+        for (const ch of String(name || '')) {
+            if (/[\u4e00-\u9fa5]/.test(ch)) {
+                const py = _HANZI_PINYIN[ch];
+                if (!py) return '';
+                out += py;
+            } else if (/[A-Za-z0-9]/.test(ch)) {
+                out += ch.toLowerCase();
+            }
+        }
+        return out;
+    }
+
+    // slug → 中文名 的查找表,运行时从已加载名册派生(loadRoster 之后调用才有内容;
+    // 两个页面的深链解析都发生在名册加载后,时序天然满足)。冲突(两人同拼音)时
+    // 该 slug 作废、回落中文名 —— 宁可中文链接,不可错人。
+    function playerSlugMaps(roster) {
+        const byName = {};
+        const bySlug = {};
+        const dead = new Set();
+        for (const p of roster || []) {
+            const name = String(p.name || '').trim();
+            if (!name || byName[name]) continue;
+            byName[name] = name;
+            const py = _hanziToPinyin(name);
+            if (!py) continue;
+            const key = py.toLowerCase();
+            if (bySlug[key] && bySlug[key] !== name) { dead.add(key); continue; }
+            bySlug[key] = name;
+        }
+        for (const d of dead) delete bySlug[d];
+        return { byName, bySlug };
+    }
+
+    // 该球员分享链接 ?p= 该用的值:能转拼音则拼音,否则原中文名(encodeURIComponent 兜底)。
+    function slugOf(name, maps) {
+        const py = _hanziToPinyin(name);
+        if (py && maps && maps.bySlug && maps.bySlug[py.toLowerCase()] === String(name || '').trim()) return py;
+        return name;
+    }
+
+    // ?p= 参数 → 球员名:先精确中文名(兼容已分享出去的旧中文链接),再试拼音。
+    function resolvePlayerParam(value, maps) {
+        if (!value) return null;
+        if (maps && maps.byName[value]) return maps.byName[value];
+        if (maps && maps.bySlug) {
+            const hit = maps.bySlug[String(value).toLowerCase()];
+            if (hit) return hit;
+        }
+        return null;
+    }
+
     // ---------- manifest ----------
     function loadManifest() {
         if (global.__MANIFEST__ && global.__MANIFEST__.seasons) {
@@ -44,10 +114,8 @@
             script.src = DATA_DIR + '/' + entry.file.replace(/\.json$/i, '.js');
             script.async = false;
             script.onload = () => resolve((global.__SEASONS__ || {})[seasonId] || []);
-            script.onerror = () => {
-                console.warn('加载 ' + entry.file + ' 失败');
-                resolve([]);
-            };
+            script.onerror = () => { console.warn('加载 ' + entry.file + ' 失败');
+                resolve([]); };
             document.head.appendChild(script);
         });
     }
@@ -157,6 +225,9 @@
     //   cup.ring「冠军戒指」        = 1956 勇士 这类 NBA 主题戒指名
     //   allstar.champions「获胜战队」= 🏆 雷队 这类战队名
     //   allstar.honor「荣誉时刻」    = 🎖️ 拉塞尔名人堂戒指 这类奖项名
+    // 2026-12-04 老板拍板:杯赛 mvp 的荣誉名统一写 FMVP(与「(FMVP)」注记、
+    // 首页荣誉榜表头同一措辞)。data.js 的 honors.columns 表头仍写「最佳球员」
+    // —— 那是外部定时任务刷新的真源,由 app.js 渲染时映射,不在这里改数据。
     const HONOR_FIELDS = {
         cup: [
             ['champions', '冠军'],
@@ -286,6 +357,59 @@
         return out.sort((a, b) => seasonRank(manifest, a.sid) - seasonRank(manifest, b.sid));
     }
 
+    // ---------- 场均排名(2026-12-04) ----------
+    // 口径:成绩单「场均数据」区,参赛届数 ≥ RANK_MIN_SEASONS 才显示排名。
+    // 排名池 = 全量数据按球员聚合后的达标球员(与成绩单同款「分享物」口径,
+    // 不跟随数据中心筛选)。并列处理与纪录殿堂同规则:按展示精度(2 位小数)
+    // 判并列,并列同名次(competition ranking,1,2,2,4)。
+    const RANK_MIN_SEASONS = 10;
+    const RANK_FIELDS = ['score', 'reb', 'ast', 'stl', 'blk', 'tov', 'contribution', 'fga', 'fgm'];
+
+    // 按球员聚合全部届次:聚合字段 + seasonCount(去重届数)
+    function aggregateByPlayer(allRows) {
+        const map = {};
+        (allRows || []).forEach(r => {
+            if (!r || !r.player) return;
+            let p = map[r.player];
+            if (!p) {
+                p = map[r.player] = { player: r.player, seasons: new Set() };
+                AGG_KEYS.forEach(k => { p[k] = 0; });
+            }
+            p.seasons.add(r.season);
+            AGG_KEYS.forEach(k => { p[k] += (r[k] || 0); });
+        });
+        return Object.keys(map).map(k => {
+            const p = map[k];
+            const o = { player: p.player, seasonCount: p.seasons.size };
+            AGG_KEYS.forEach(key => { o[key] = p[key]; });
+            return o;
+        });
+    }
+
+    // 达标球员池(届数 ≥ minS)
+    function rankPool(allRows, minS) {
+        return aggregateByPlayer(allRows).filter(p => p.seasonCount >= minS);
+    }
+
+    // 数值越低越好的字段(排名按升序算):失误多不是荣誉。
+    const RANK_ASC_FIELDS = { tov: true };
+
+    // 每个场均字段 → {球员名: 名次} 的映射;池大小由调用方取 pool.length
+    function avgRankMaps(pool) {
+        const out = {};
+        RANK_FIELDS.forEach(f => {
+            const asc = !!RANK_ASC_FIELDS[f]; // 失误:升序,越少名次越前
+            const q = pool.map(p => ({ player: p.player, v: Math.round(avgExact(p[f], p.app) * 100) / 100 }))
+                .sort((a, b) => asc ? a.v - b.v : b.v - a.v);
+            const m = {};
+            q.forEach((x, i) => {
+                m[x.player] = (i > 0 && q[i - 1].v === x.v) ? m[q[i - 1].player] : i + 1;
+            });
+            out[f] = m;
+        });
+        return out;
+    }
+
     // ---------- 成绩单装配 ----------
     // scope 固定用全量 allData:成绩单是「分享物」,不受数据中心即时筛选影响,
     // 深链落到任何人口中都应该是同一张表(弹窗的口径跟随筛选,是刻意不同的产品行为)。
@@ -324,6 +448,15 @@
         seasonRank,
         buildReport,
         loadHonors,
-        honorsForPlayer
+        honorsForPlayer,
+        RANK_MIN_SEASONS,
+        RANK_FIELDS,
+        RANK_ASC_FIELDS,
+        rankPool,
+        avgRankMaps,
+        playerSlugMaps,
+        slugOf,
+        resolvePlayerParam,
+        aggregateByPlayer
     };
 })(window);

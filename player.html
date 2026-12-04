@@ -6,13 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>球员成绩单 · 苍穹俱乐部</title>
     <link rel="icon" href="logo.jpg" type="image/jpeg">
-    <!-- 顺序即依赖:data → player_core → pinyin-pro → mobile(defer 保持文档序执行) -->
+    <!-- 顺序即依赖:data → player_core → 本页内联(defer 保持文档序执行) -->
     <script defer src="data/manifest.js"></script>
     <script defer src="data/honors.js"></script>
     <script defer src="player_core.js"></script>
-    <!-- pinyin-pro:浏览器 UMD 构建,暴露全局 pinyinPro。约 20KB(gzip)。
-         若 CDN 加载失败,页面不报错,nameToSlug 会自动返回 '',复制链接退回 URL 编码版。 -->
-    <script defer src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
+    <!-- mobile.js 在本页只用到一件事:明细表横滑渐隐的「滑到底收提示」开关。
+         首页导航/弹窗锁/scrollspy 等因页面无对应元素会自然跳过。 -->
     <script defer src="mobile.js"></script>
     <link rel="stylesheet" href="match-data.css">
     <link rel="stylesheet" href="mobile.css">
@@ -22,7 +21,9 @@
         
          :root {
             --pf-up: #22c55e;
+            /* 与 --green 同值:环比上升 */
             --pf-down: #f97316;
+            /* 与 --orange 同值:环比下降 */
         }
         
         .pf-wrap {
@@ -40,6 +41,11 @@
             flex-wrap: wrap;
             margin-bottom: 18px;
         }
+        /* 顶部返回链接(2026-12-03 改版):历史上是裸 <a> + hover 虚线,
+           和弹窗/hero 按钮是同一类「看不出可点」。改成 ghost 胶囊,复用
+           .pf-btn 的三支笔语言,但小一号、低调一档 —— 次级导航不抢主操作权重。
+           ⚠️ 不在此设 min-height:移动端 44px 触控锁由 mobile.css 的
+           `.pf-crumb a{min-height:44px}` 兜底,内联样式最后加载会覆盖它,故留空。 */
         
         .pf-crumb a {
             display: inline-flex;
@@ -85,7 +91,9 @@
             display: flex;
             gap: 22px;
             align-items: center;
-            margin-bottom: 22px;
+            /* 段间节奏(2026-12-04 方案A):板块之间 36px、板块内部 ≤16~22px,
+               「大留白=换段」成为稳定信号;移动端收回 22/16 省屏。 */
+            margin-bottom: 36px;
             flex-wrap: wrap;
         }
         
@@ -130,6 +138,9 @@
             gap: 10px;
             flex-wrap: wrap;
         }
+        /* 工具栏按钮组(2026-12-03 与画像弹窗 .pf-link 同批改版):
+           统一「悬停上浮 + 金色光晕 + 可见焦点环」三支笔。
+           主按钮实心金带投影、次按钮描边、危险按钮软红底 —— 层级一眼可辨。 */
         
         .pf-btn {
             background: rgba(255, 255, 255, .04);
@@ -185,6 +196,8 @@
         .pf-btn:hover .pf-arrow {
             transform: translateX(3px);
         }
+        /* 主按钮:实心金,文字色用 --purple(站内金色徽章的既定配字,对比 6.1 ≥ AA)。
+           原来的 #1a1200 是硬编码,一并收进变量体系。 */
         
         .pf-btn-primary {
             background: var(--gradient-gold);
@@ -211,19 +224,67 @@
                 transform: none;
             }
         }
+        /* ---------- 编号分节头(2026-12-04 方案A) ----------
+           三段各有「01/02/03」+ 标题 + 细分隔线,页面骨架一眼可读。
+           编号走 --text-dim、标题走 --gold,和站内 h3 的金色语言一致;
+           flex + 后置 hr 线撑满剩余宽度,窄屏编号/标题/线都放得下。 */
         
-        .pf-toc {
+        .pf-sec-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        
+        .pf-sec-num {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--gold);
+            opacity: .75;
+            /* eyebrow 弱一档,不抢板块标题 */
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .pf-sec-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--gold);
+            letter-spacing: .3px;
+            white-space: nowrap;
+        }
+        
+        .pf-sec-rule {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+        /* 分节头作为 flex item 时必须独占首行(hero 是 flex+wrap)。 */
+        
+        .pf-hero>.pf-sec-head {
+            flex-basis: 100%;
+        }
+        /* KPI 摘要条(2026-12-04 方案A):原来悬浮在 hero 与荣誉区之间的三张
+           数字卡并入身份区底部 —— 数字和「参赛x届·出场y场」是同一类信息,
+           且消除了 KPI 三卡与「累计数据」九宫格数字重复的观感。
+           上分隔线把它和 hero 上半部分开,padding-top 在 hero 内部形成
+           「段内」小节奏,不构成「段间」大留白。 */
+        
+        .pf-hero-strip {
+            flex-basis: 100%;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 12px;
-            margin-bottom: 22px;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
         }
         
         .pf-toc-card {
-            background: var(--bg-card);
+            background: var(--bg-panel);
             border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 14px 18px;
+            border-radius: 10px;
+            padding: 12px 16px;
         }
         
         .pf-toc-label {
@@ -244,9 +305,22 @@
             font-weight: 400;
             margin-left: 4px;
         }
+        /* 荣誉区(2026-12-04 六次改版,方案A③):仍在身份区之后、数据区之前。
+           保留金色书脊(老板已拍板不回退),整块升级为「淡金底 + 淡金描边」——
+           全站唯一带底色的板块,荣誉的含金量视觉上就出来。数据区保持
+           中性卡片色不抢戏。底色/描边沿用站内金色 rgba 体系,不新造色值。 */
         
-        .pf-toc-honor {
-            grid-column: 1 / -1;
+        .pf-honor-band {
+            background: rgba(253, 185, 39, .05);
+            border: 1px solid rgba(253, 185, 39, .22);
+            border-left: 3px solid var(--gold);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 36px;
+        }
+        
+        .pf-honor-band>.pf-sec-head {
+            margin-bottom: 14px;
         }
         
         .pf-section {
@@ -254,7 +328,11 @@
             border: 1px solid var(--border);
             border-radius: var(--radius);
             padding: 22px 26px;
-            margin-bottom: 22px;
+            margin-bottom: 16px;
+        }
+        
+        .pf-section:last-child {
+            margin-bottom: 0;
         }
         
         .pf-section h3 {
@@ -265,12 +343,30 @@
             align-items: center;
             gap: 8px;
         }
+        /* 口径徽章(h3 是 flex,自动落在标题右侧):
+           ghost 描边 + text-dim,权重刻意低于金色标题;长文案靠 margin-left:auto
+           右靠齐、自然折行,窄屏最多两行,不挤压标题。 */
+        
+        .pf-rank-badge {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px 10px;
+            line-height: 1.5;
+            text-align: right;
+            white-space: normal;
+            cursor: help;
+        }
         
         .pf-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
             gap: 12px;
         }
+        /* 与数据中心弹窗 .detail-stat 同构:数字口径、精度完全同源 */
         
         .pf-stat {
             background: var(--bg-panel);
@@ -284,6 +380,16 @@
             font-size: 20px;
             font-weight: 800;
             color: var(--text);
+        }
+        /* 场均排名小字(2026-12-04):参赛 ≥10 届才出现,夹在数字和标签之间。
+           字号比标签略大一点点、用金色弱一档的强调色,和数字区分但不至于看不见。 */
+        
+        .pf-stat-r {
+            font-size: 11px;
+            color: var(--gold);
+            opacity: .75;
+            margin-top: 2px;
+            font-weight: 600;
         }
         
         .pf-stat-l {
@@ -354,25 +460,31 @@
             border: 1px solid var(--border);
             border-radius: var(--radius);
         }
-        
-        .pf-honor-head {
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        
-        .pf-honor-title {
-            font-size: 14px;
-            font-weight: 800;
-            color: var(--gold);
-            letter-spacing: .3px;
-        }
+        /* ---------- 赛季荣誉(渲染进 hero 与数据区之间的 .pf-honor-band 独立荣誉区) ----------
+           数据源 data/honors.js(tools/build_honors.py 从 data.js 提取),
+           口径解析全在 player_core.js 的 loadHonors/honorsForPlayer。
+           只渲染当前赛季(latestSeasonYear)、「暂无荣誉」是老板拍板的占位口径,
+           不是空数据 bug,别当冗余删掉。配色复用 match-data.css 的 tone 变量
+           (.sb-<tone> 提供 --_soft/--_ink/--_edge),不新硬编码色值。
+           ⚠️ tone 类必须挂在**行容器**上而不是只有徽章上:CSS 自定义属性是继承的,
+           挂在兄弟节点 .sg-badge 上的话 .honor-chip 取不到 --_soft,会静默退化成
+           兜底灰(徽章有色、chip 没色,一眼看不出来)。 */
+        /* 赛季年份胶囊(2026-12-04 七次改版,老板拍板去冗余):原来卡内又叠一层
+           「🏆 本赛季荣誉」标题 + 年份胶囊,和分节头「02 赛季荣誉」三重重复。
+           现在只保留一行:胶囊挂在 02 分节头的编号与标题之间,与标题连读成
+           「🏆 2025-2026 赛季荣誉」。年份取 honors.seasonYear
+           (manifest.latestSeasonYear),数据口径同源,别在视图层硬编码年份。
+           底色/描边沿用站内既定金色 rgba 体系(.pf-crumb hover 同族),不新造色值。 */
         
         .pf-honor-season {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-dim);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--gold);
+            background: rgba(253, 185, 39, .12);
+            border: 1px solid rgba(253, 185, 39, .40);
+            border-radius: 999px;
+            padding: 2px 10px;
+            white-space: nowrap;
         }
         
         .pf-honor-row {
@@ -381,10 +493,13 @@
             flex-wrap: wrap;
             gap: 8px;
         }
+        /* .sg-badge 基础类自带 margin-right:10px(match-data.css),这里行距由
+           gap 统一控制,不叠加会显得徽章和名称离得远 */
         
         .pf-honor-row .sg-badge {
             margin-right: 0;
         }
+        /* 多届荣誉之间的行距:设计稿要求拉开,别回到 0 间距挤成一坨 */
         
         .pf-honor-row+.pf-honor-row {
             margin-top: 10px;
@@ -439,10 +554,6 @@
             .pf-wrap {
                 padding: 18px 12px calc(60px + env(safe-area-inset-bottom));
             }
-            .pf-hero {
-                padding: 18px 16px;
-                gap: 14px;
-            }
             .pf-avatar {
                 width: 56px;
                 height: 56px;
@@ -451,9 +562,22 @@
             .pf-name {
                 font-size: 21px;
             }
-            .pf-toc {
-                grid-template-columns: repeat(3, 1fr);
+            /* KPI 摘要条三张数字卡保持并排:单列时 3 张 80px 卡吃掉整屏首屏,
+               把「累计数据」挤到第二屏之外。360px 下每卡约 106px,
+               「5.31 分/场」这类最长组合实测放得下。 */
+            .pf-hero {
+                padding: 18px 16px;
+                gap: 14px;
+                margin-bottom: 22px;
+            }
+            .pf-honor-band {
+                padding: 14px 16px;
+                margin-bottom: 22px;
+            }
+            .pf-hero-strip {
                 gap: 8px;
+                margin-top: 14px;
+                padding-top: 14px;
             }
             .pf-toc-card {
                 padding: 12px 8px;
@@ -468,15 +592,25 @@
                 font-size: 10px;
                 margin-left: 2px;
             }
+            /* 段间/段内节奏同步收紧:窄屏 36px 大留白会显得页面破碎 */
+            .pf-sec-head {
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+            .pf-sec-rule {
+                min-width: 12px;
+            }
+            /* 360px 下荣誉卡内容宽约 292px:一行「徽章+名称+chip」最长组合
+               (S34 苍穹杯 冠军·队长·FMVP)字号加大到 13px 后约 300px,
+               挤不进就 flex-wrap 自动折到第二行,不会横向溢出。 */
             .pf-honor-row {
                 gap: 6px;
             }
             .pf-honor-row+.pf-honor-row {
                 margin-top: 8px;
             }
-            .pf-honor-head {
-                gap: 6px;
-                margin-bottom: 8px;
+            .pf-honor-band>.pf-sec-head {
+                margin-bottom: 12px;
             }
             .pf-section {
                 padding: 16px 12px;
@@ -496,6 +630,9 @@
                 justify-content: center;
                 min-height: 44px;
             }
+            /* 逐届明细表:先给首列瘦身。实测 360px 下「S29 苍穹杯」这一列
+               独占 185px(可视宽 310 的 60%),把 8 个数值列全挤到屏外。
+               定宽 + 允许折行,把横向空间还给数据。 */
             .pf-table {
                 font-size: 12px;
                 min-width: 720px;
@@ -512,6 +649,10 @@
                 width: 104px;
                 min-width: 104px;
             }
+            /* 徽章独占一行、系列名第二行单行显示。
+               若沿用「徽章+名称」同行折行,104px 会把「全明星赛」拆成
+               「全明星/赛」这种断词;而放宽到 155px 又占掉 360 屏一半宽度。
+               上下排布两头都不妥协:最宽名称 90px < 内容宽 92px,不拆字。 */
             .pf-table td:first-child {
                 white-space: normal;
             }
@@ -540,124 +681,14 @@
     <div id="toastContainer" class="toast-container"></div>
 
     <script>
-        // head 里的 defer 链是 manifest → honors → player_core → pinyin-pro → mobile;
-        // 本内联脚本属于「解析期执行」,早于 defer 脚本运行,所以不能在顶层捕获
-        // window.QPlayerCore / window.pinyinPro —— 必须等 DOMContentLoaded
-        // (defer 脚本已全部执行完)再取值、再跑 main()。
+        // head 里的 defer 链是 manifest.js → player_core.js;本内联脚本属于「解析期执行」,
+        // 早于 defer 脚本运行,所以不能在顶层捕获 window.QPlayerCore —— 必须等
+        // DOMContentLoaded(defer 脚本已全部执行完)再取值、再跑 main()。
         (function() {
             'use strict';
             let C = null; // 由 main() 在 DOMContentLoaded 后赋值
+            let SLUGS = null; // 名册派生的 {byName, bySlug},main() 里数据到手后建
 
-            /* ============================================================
-             * 1. 系列 → tone 映射(2026-12-03 修复,保留)
-             *
-             * 根因:manifest 的 season 条目只有 {id,name,file},没有 tone 字段;
-             * player_core.js 的 manifestSeries 构造 m[key] 时全部兜底成 'gold',
-             * 导致 seriesMeta 对 L/Q/S 三个系列都返回 tone:'gold',chip 只能显示一色。
-             * 这里在视图层维护「系列字母 → tone」表,值是 FALLBACK_TONES 里存在的
-             * 色名 (gold/purple/fire/cyan/green/orange/red),CSS 的 .sb-<tone>
-             * 类才能命中并提供 --_soft/--_ink/--_edge。
-             * ⚠️ 想换色只改这张表,不要动 player_core.js(改 core 会影响其他页)。
-             * ============================================================ */
-            const SERIES_TONE = {
-                S: 'purple', // 苍穹杯 → 紫
-                Q: 'cyan', // 全明星赛 → 青
-                L: 'gold' // 联赛3V3 → 金
-            };
-
-            function seriesKeyOf(sid) {
-                const m = String(sid == null ? '' : sid).match(/^([A-Za-z]+)/);
-                return m ? m[1].toUpperCase() : '';
-            }
-
-            function toneOfSeries(key) {
-                const k = seriesKeyOf(key);
-                return SERIES_TONE[k] || 'gold';
-            }
-
-            // 由届号 sid 拼出 sb-<tone> 类。honor-chip / sg-badge 着色的唯一入口。
-            function badgeToneClass(sid) {
-                return ' sb-' + toneOfSeries(sid);
-            }
-
-            /* ============================================================
-             * 2. 球员名 → 拼音 slug(pinyin-pro 自动生成版)
-             *
-             * 为什么:微信聊天框会把 URL 里的汉字当普通文本截断,?p=雷 发过去
-             * 参数就丢了。URL 编码版 ?p=%E9%9B%B7 虽能用但难看。拼音 slug 后
-             * 链接是 ?p=lei —— 纯 ASCII,微信不截断、复制也干净。
-             *
-             * 实现:用 pinyin-pro 的姓氏模式(解决 曾/单/解 等多音字)+ 去声调 +
-             * 过滤非汉字。CDN 加载失败时 nameToSlug 返回 '',复制链接自动退回
-             * URL 编码版(保证可用)。
-             *
-             * 手动覆盖:如果 pinyin-pro 对某个姓名判断错误,在 MANUAL_SLUG_OVERRIDE
-             * 里加一行即可,优先级最高。
-             * ============================================================ */
-            const MANUAL_SLUG_OVERRIDE = {
-                // '单田芳': 'shantianfang', // 示例:若自动生成是 dantianfang,在此覆盖
-            };
-
-            // slug 缓存,避免同一次会话内重复调用 pinyin-pro(球员多时省 CPU)
-            const _slugCache = {};
-
-            function nameToSlug(name) {
-                const n = String(name == null ? '' : name).trim();
-                if (!n) return '';
-
-                // 1. 手动覆盖优先
-                if (MANUAL_SLUG_OVERRIDE[n]) return MANUAL_SLUG_OVERRIDE[n];
-
-                // 2. 缓存命中
-                if (_slugCache[n] !== undefined) return _slugCache[n];
-
-                // 3. pinyin-pro 自动转换
-                let slug = '';
-                try {
-                    if (typeof pinyinPro !== 'undefined' && pinyinPro && typeof pinyinPro.pinyin === 'function') {
-                        // mode:'surname' 启用姓氏多音字识别;toneType:'none' 去声调;
-                        // nonZh:'removed' 过滤掉名字里可能出现的空格/间隔符等非汉字。
-                        const raw = pinyinPro.pinyin(n, {
-                            toneType: 'none',
-                            mode: 'surname',
-                            nonZh: 'removed'
-                        });
-                        slug = String(raw || '').replace(/\s+/g, '').toLowerCase();
-                    }
-                } catch (e) {
-                    console.warn('[slug] pinyin-pro 转换失败,退回编码链接', e);
-                    slug = '';
-                }
-
-                _slugCache[n] = slug;
-                return slug;
-            }
-
-            // 名字 → 分享 URL。slug 可用时输出 ?p=lei,否则退回 ?p=%E9%9B%B7。
-            function buildShareUrl(name) {
-                const base = window.location.origin + window.location.pathname;
-                const slug = nameToSlug(name);
-                if (slug) return base + '?p=' + slug;
-                return base + '?p=' + encodeURIComponent(name || '');
-            }
-
-            /* ============================================================
-             * 3. 从 rows 中探测名字字段(不同版本字段名可能不同)
-             * ============================================================ */
-            const NAME_FIELD_CANDIDATES = ['name', 'player', 'playerName', '球员', 'pname'];
-
-            function pickNameField(rows) {
-                if (!rows || !rows.length) return 'name';
-                const sample = rows[0] || {};
-                for (let i = 0; i < NAME_FIELD_CANDIDATES.length; i++) {
-                    if (sample[NAME_FIELD_CANDIDATES[i]] !== undefined) return NAME_FIELD_CANDIDATES[i];
-                }
-                return 'name';
-            }
-
-            /* ============================================================
-             * 4. 通用工具
-             * ============================================================ */
             function toast(msg, type) {
                 if (!C) return;
                 const container = document.getElementById('toastContainer');
@@ -677,6 +708,7 @@
                 return s ? s[0].toUpperCase() : '?';
             }
 
+            // 涨跌标识:与逐届明细表同口径 —— 和「上一届」的场均比,manifest 时间序定先后
             function deltaMark(cur, prev) {
                 if (prev == null || !(prev.app > 0) || !(cur.app > 0)) return '';
                 const d = C.avgExact(cur.score, cur.app) - C.avgExact(prev.score, prev.app);
@@ -686,43 +718,65 @@
                     '<span class="pf-delta down">▼' + C.fmt2(Math.abs(d)) + '</span>';
             }
 
-            function statBlocks(agg) {
+            // 口径徽章:达标时**不显示** —— 每个数据格里已写「排名 N/M」,
+            // 标题行再挂一条长规则属于重复(2026-12-04 老板反馈)。只有未达标球员
+            // 才需要知道「为什么没有排名」,出「需参赛≥N届(当前 x 届)」短提示。
+            // 完整口径(全量数据 / 并列规则)保留在格内小字的 title 上,不占版面。
+            function rankBadge(rowsN, hasRank) {
+                if (hasRank) return '';
+                return '<span class="pf-rank-badge">排名需参赛≥' + C.RANK_MIN_SEASONS +
+                    '届（当前 ' + rowsN + ' 届）</span>';
+            }
+
+            // 三宫格通用渲染。rankInfo(仅「场均数据」区传入)= { maps, total, name }:
+            // 参赛届数达标时,每格数字下面补一行「排名 N/M」。
+            // 口径:排名按展示精度(2 位小数)判并列,并列同名次;失误类数值越低越好,
+            // 所以它的名次是「升序排」—— 这里统一交给 core 的 avgRankMaps 决定方向。
+            function statBlocks(agg, rankInfo) {
                 const total = [
-                    ['得分', agg.score],
-                    ['篮板', agg.reb],
-                    ['助攻', agg.ast],
-                    ['抢断', agg.stl],
-                    ['盖帽', agg.blk],
-                    ['失误', agg.tov],
-                    ['贡献值', agg.contribution],
-                    ['总出手', agg.fga],
-                    ['总命中', agg.fgm]
+                    ['得分', 'score', agg.score],
+                    ['篮板', 'reb', agg.reb],
+                    ['助攻', 'ast', agg.ast],
+                    ['抢断', 'stl', agg.stl],
+                    ['盖帽', 'blk', agg.blk],
+                    ['失误', 'tov', agg.tov],
+                    ['贡献值', 'contribution', agg.contribution],
+                    ['总出手', 'fga', agg.fga],
+                    ['总命中', 'fgm', agg.fgm]
                 ];
                 const per = [
-                    ['场均得分', C.avg(agg.score, agg.app)],
-                    ['场均板', C.avg(agg.reb, agg.app)],
-                    ['场均助', C.avg(agg.ast, agg.app)],
-                    ['场均断', C.avg(agg.stl, agg.app)],
-                    ['场均帽', C.avg(agg.blk, agg.app)],
-                    ['场均失误', C.avg(agg.tov, agg.app)],
-                    ['场均贡献', C.avg(agg.contribution, agg.app)],
-                    ['场均出手', C.avg(agg.fga, agg.app)],
-                    ['场均命中', C.avg(agg.fgm, agg.app)]
+                    ['场均得分', 'score', C.avg(agg.score, agg.app)],
+                    ['场均板', 'reb', C.avg(agg.reb, agg.app)],
+                    ['场均助', 'ast', C.avg(agg.ast, agg.app)],
+                    ['场均断', 'stl', C.avg(agg.stl, agg.app)],
+                    ['场均帽', 'blk', C.avg(agg.blk, agg.app)],
+                    ['场均失误', 'tov', C.avg(agg.tov, agg.app)],
+                    ['场均贡献', 'contribution', C.avg(agg.contribution, agg.app)],
+                    ['场均出手', 'fga', C.avg(agg.fga, agg.app)],
+                    ['场均命中', 'fgm', C.avg(agg.fgm, agg.app)]
                 ];
                 const pct = [
-                    ['总命中率', C.fmt2(C.computedFgPct(agg)) + '%'],
-                    ['两分命中率', C.fmt2(C.computedFg2Pct(agg)) + '%'],
-                    ['三分命中率', C.fmt2(C.computedFg3Pct(agg)) + '%'],
-                    ['两分', agg.fg2m + '/' + agg.fg2a],
-                    ['三分', agg.fg3m + '/' + agg.fg3a],
-                    ['总投篮', agg.fgm + '/' + agg.fga]
+                    ['总命中率', '', C.fmt2(C.computedFgPct(agg)) + '%'],
+                    ['两分命中率', '', C.fmt2(C.computedFg2Pct(agg)) + '%'],
+                    ['三分命中率', '', C.fmt2(C.computedFg3Pct(agg)) + '%'],
+                    ['两分', '', agg.fg2m + '/' + agg.fg2a],
+                    ['三分', '', agg.fg3m + '/' + agg.fg3a],
+                    ['总投篮', '', agg.fgm + '/' + agg.fga]
                 ];
-                const grid = arr => '<div class="pf-grid">' + arr.map(x =>
-                    '<div class="pf-stat"><div class="pf-stat-v">' + x[1] + '</div><div class="pf-stat-l">' + x[0] + '</div></div>'
-                ).join('') + '</div>';
+                const grid = (arr, rank) => '<div class="pf-grid">' + arr.map(x => {
+                    // maps 是 {字段: {球员名: 名次}},要查两层才拿到名次数字
+                    const rk = rank && x[1] ? (rank.maps[x[1]] || {})[rank.name] : null;
+                    const rankHtml = (rk != null) ?
+                        '<div class="pf-stat-r" title="在参赛 ≥' + C.RANK_MIN_SEASONS + ' 届的 ' +
+                        rank.total + ' 名球员中的场均排名">排名 ' + rk + '/' + rank.total + '</div>' :
+                        '';
+                    return '<div class="pf-stat"><div class="pf-stat-v">' + x[2] + '</div>' + rankHtml +
+                        '<div class="pf-stat-l">' + x[0] + '</div></div>';
+                }).join('') + '</div>';
+                // 排名只进「场均数据」区:累计区/命中率区传 null。
                 return {
                     total: grid(total),
-                    per: grid(per),
+                    per: grid(per, rankInfo),
                     pct: grid(pct)
                 };
             }
@@ -734,16 +788,30 @@
                     '<a class="pf-btn pf-btn-primary" href="match-data.html">去赛事数据中心看看 →</a></div>';
             }
 
-            /* ============================================================
-             * 5. 荣誉卡
-             * ============================================================ */
-            function honorCard(rep, manifest, honors) {
+            // 赛季年份胶囊(2026-12-04 七次改版):挂在 02 分节头的编号与标题之间,
+            // 与标题连读成「🏆 2025-2026 赛季荣誉」—— 原先卡内另起一行「🏆 本赛季荣誉」
+            // + 年份胶囊,和分节头三重重复,老板拍板删掉。年份取 honors.seasonYear
+            // (manifest.latestSeasonYear),数据口径同源,别在视图层硬编码。
+            // 胶囊不带「赛季」二字:后缀由分节头标题提供,否则读作「…赛季赛季荣誉」。
+            function honorPill(honors, manifest) {
                 const year = (honors && honors.seasonYear) || (manifest && manifest.latestSeasonYear) || '';
-                const head = '<div class="pf-honor-head">' +
-                    '<span class="pf-honor-title">🏆2025-2026赛季荣誉</span>' +
-                    (year ? '<span class="pf-honor-season">' + C.esc(year) + '</span>' : '') +
-                    '</div>';
-                if (!honors || !honors.ready) return head + '<div class="pf-honor-none">—</div>';
+                return year ? '<span class="pf-honor-season">' + C.esc(year) + '</span>' : '';
+            }
+
+            // 本赛季内容(渲染进 02 赛季荣誉板块的分节头之下)。条数不定的荣誉
+            // 不嵌进定高数字卡,天然没有撑歪/一边翘的问题。
+            // 数据源 data/honors.js(tools/build_honors.py 从 data.js 提取),
+            // 口径解析全在 player_core.js 的 loadHonors/honorsForPlayer。
+            // 只渲染当前赛季(latestSeasonYear)、「暂无荣誉」是老板拍板的占位口径,
+            // 不是空数据 bug,别当冗余删掉。配色复用 match-data.css 的 tone 变量
+            // (.sb-<tone> 提供 --_soft/--_ink/--_edge),不新硬编码色值。
+            // ⚠️ tone 类必须挂在**行容器**上而不是只有徽章上:CSS 自定义属性是继承的,
+            // 挂在兄弟节点 .sg-badge 上的话 .honor-chip 取不到 --_soft,会静默退化成
+            // 兜底灰(徽章有色、chip 没色,一眼看不出来)。
+            // 标题(2026-12-04 七次改版,老板拍板去冗余):卡内不再叠「🏆 本赛季荣誉」
+            // + 年份胶囊,只留分节头一行 ——「02 · 🏆 2025-2026 赛季荣誉」连读即赛季名。
+            function honorBody(rep, manifest, honors) {
+                if (!honors || !honors.ready) return '<div class="pf-honor-none">—</div>';
                 const list = C.honorsForPlayer(honors, rep.name, manifest);
                 const groups = [],
                     bySid = {};
@@ -758,10 +826,13 @@
                     }
                     if (g.tags.indexOf(h.tag) < 0) g.tags.push(h.tag);
                 });
-                if (!groups.length) return head + '<div class="pf-honor-none">暂无荣誉</div>';
-                return head + groups.map(g => {
+                if (!groups.length) return '<div class="pf-honor-none">暂无荣誉</div>';
+                return groups.map(g => {
                     const meta = C.seasonById(manifest, g.sid) || {};
-                    const tone = badgeToneClass(g.sid);
+                    const tone = C.badgeSeriesClass(manifest, g.sid);
+                    // 行形如「[S29] 苍穹杯 [冠军·队长]」。名称自带的届号尾巴要去掉
+                    // (徽章已经显过 S29)。注意 manifest 里联赛名写作「联赛3V3 L4」
+                    // 而 sid 是 L04 —— 两种写法都得剥。
                     const short = g.sid.replace(/^([A-Za-z]+)0*(\d+)$/, (mm, a, b) => a + b);
                     let label = meta.name || '';
                     [g.sid, short].forEach(sfx => {
@@ -775,26 +846,55 @@
                 }).join('');
             }
 
-            /* ============================================================
-             * 6. 主渲染
-             * ============================================================ */
-            function renderReport(rep, manifest, honors) {
+            // 编号分节头(2026-12-04 方案A①):eyebrow 级「0N · 标题」+ 右侧细线。
+            // 三段共用,渲染进 hero / .pf-honor-band / .pf-sec-data 的首行。
+            // pre(2026-12-04 七次改版):编号与标题之间的附加 HTML —— 02 用金色赛季
+            // 年份胶囊,让整行连读成「🏆 2025-2026 赛季荣誉」,不再另起一行卡头。
+            function secHead(num, title, pre) {
+                return '<div class="pf-sec-head">' +
+                    '<span class="pf-sec-num">' + num + '</span>' +
+                    (pre || '') +
+                    '<span class="pf-sec-title">' + title + '</span>' +
+                    '<span class="pf-sec-rule"></span>' +
+                    '</div>';
+            }
+
+            function renderReport(rep, manifest, honors, rows) {
                 const agg = rep.agg;
                 const rowsN = rep.byRank.length;
+                // 分享参数用拼音(雷皮鞋→leipixie),微信才会识别成可点链接;
+                // 表外字/撞车的球员自动回落中文名,永不丢数据。
+                const slugParam = C.slugOf(rep.name, SLUGS);
                 const seriesChips = rep.seriesKeys.map(k => {
                     const m = C.seriesMeta(manifest, k);
-                    return '<span class="season-badge sb-' + toneOfSeries(k) + '">' + C.esc(m.name) + '</span>';
+                    return '<span class="season-badge sb-' + (m.tone || '') + '">' + C.esc(m.name) + '</span>';
                 }).join('');
-                const blocks = statBlocks(agg);
+                // 场均排名(2026-12-04):参赛 ≥ RANK_MIN_SEASONS 届才算,池=全量达标球员,
+                // 与成绩单同为「分享物」口径(不跟筛选)。不够届数就整区不显示排名,不是 bug。
+                // poolTotal 单独留着给口径徽章用:rankInfo 为 null(未达标)时徽章仍要报门槛。
+                let poolTotal = 0;
+                let rankInfo = null;
+                if (rowsN >= C.RANK_MIN_SEASONS) {
+                    const pool = C.rankPool(rows, C.RANK_MIN_SEASONS);
+                    poolTotal = pool.length;
+                    if (pool.some(p => p.player === rep.name))
+                        rankInfo = {
+                            maps: C.avgRankMaps(pool),
+                            total: pool.length,
+                            name: rep.name
+                        };
+                }
+                const blocks = statBlocks(agg, rankInfo);
 
                 const head = ['届次', '得分', '篮板', '助攻', '抢断', '盖帽', '失误', '贡献', '出场', '场均得分', '命中率'];
                 const trs = rep.byRank.map((r, i) => {
                     const prev = i > 0 ? rep.byRank[i - 1] : null;
                     const meta = C.seasonById(manifest, r.season);
+                    // manifest name 形如「苍穹杯 S29」,已含届号;徽章里显示过 S29 后,标签去掉尾部重复
                     let label = meta && meta.name ? meta.name : r.season;
                     if (label.endsWith(' ' + r.season)) label = label.slice(0, -(r.season.length + 1));
                     const cls = (i === rowsN - 1 ? ' class="pf-latest"' : '');
-                    return '<tr' + cls + '><td><span class="sg-badge' + badgeToneClass(r.season) + '">' +
+                    return '<tr' + cls + '><td><span class="sg-badge' + C.badgeSeriesClass(manifest, r.season) + '">' +
                         C.esc(r.season) + '</span> ' + C.esc(label) + '</td>' +
                         '<td>' + r.score + '</td><td>' + r.reb + '</td><td>' + r.ast + '</td>' +
                         '<td>' + r.stl + '</td><td>' + r.blk + '</td><td>' + r.tov + '</td>' +
@@ -804,7 +904,12 @@
                 }).join('');
 
                 document.getElementById('pfRoot').innerHTML =
+                    /* 三段结构(2026-12-04 方案A,老板拍板):01 身份(hero 含 KPI 摘要条)
+                       → 02 赛季荣誉(淡金高亮块)→ 03 生涯数据(明细板块组)。
+                       KPI 三张卡并入 hero 底部:956/7.97/72.38 与下方明细数字是
+                       「标题数字 + 全量明细」关系(ESPN/虎扑惯例),不再是悬浮重复大数。 */
                     '<div class="pf-hero">' +
+                    secHead('01', '基本信息') +
                     '<div class="pf-avatar">' + C.esc(firstChar(rep.name)) + '</div>' +
                     '<div class="pf-id">' +
                     '<div class="pf-name">' + C.esc(rep.name) + '</div>' +
@@ -812,20 +917,20 @@
                     seriesChips + '</div>' +
                     '</div>' +
                     '<div class="pf-actions">' +
-                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制分享链接</button>' +
-                    // 「在数据中心查看」传编码名:match-data.html 不认 slug,且这是站内跳转,
-                    // 不经过微信,保持原样即可。
-                    '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(rep.name) + '">在数据中心查看</a>' +
+                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制本页链接</button>' +
+                    '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(slugParam) + '">在数据中心查看</a>' +
                     '</div>' +
-                    '</div>' +
-                    '<div class="pf-toc">' +
+                    '<div class="pf-hero-strip">' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">累计得分</div><div class="pf-toc-value">' + agg.score + '<small>分</small></div></div>' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">场均得分</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.score, agg.app)) + '<small>分/场</small></div></div>' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">场均贡献</div><div class="pf-toc-value">' + C.fmt2(C.avg(agg.contribution, agg.app)) + '<small>/场</small></div></div>' +
-                    '<div class="pf-toc-card pf-toc-honor">' + honorCard(rep, manifest, honors) + '</div>' +
                     '</div>' +
+                    '</div>' +
+                    '<div class="pf-honor-band">' + secHead('02', '赛季荣誉', honorPill(honors, manifest)) +
+                    honorBody(rep, manifest, honors) + '</div>' +
+                    secHead('03', '赛季数据') +
                     '<div class="pf-section"><h3>📊 累计数据（' + rowsN + ' 届）</h3>' + blocks.total + '</div>' +
-                    '<div class="pf-section"><h3>📈 场均数据</h3>' + blocks.per + '</div>' +
+                    '<div class="pf-section"><h3>📈 场均数据' + rankBadge(rowsN, !!rankInfo) + '</h3>' + blocks.per + '</div>' +
                     '<div class="pf-section"><h3>🎯 命中率</h3>' + blocks.pct + '</div>' +
                     '<div class="pf-section"><h3>🗂 逐届明细（按时间序，末行最近）</h3>' +
                     '<div class="pf-table-wrap"><table class="pf-table"><thead><tr>' +
@@ -833,13 +938,24 @@
                     '</div>';
 
                 document.title = rep.name + ' · 球员成绩单 · 苍穹俱乐部';
+                /* 用旧中文链接进来时(?p=雷皮鞋),把地址栏归一成拼音 —— 否则「复制本页
+                   链接」复制到的还是中文参数 URL,微信识别不成可点链接。replaceState
+                   不产生历史记录,后退键语义不变;解析失败静默跳过。 */
+                try {
+                    const u = new URL(window.location.href);
+                    if (u.searchParams.get('p') !== slugParam) {
+                        u.searchParams.set('p', slugParam);
+                        history.replaceState(null, '', u.toString());
+                    }
+                } catch (e) { /* 老环境不影响页面 */ }
+                /* 表格是此刻才动态生成的,mobile.js 启动时观察不到它。
+                   派发一次 resize 让它重算「右缘渐隐该不该显示」。
+                   若 mobile.js 未加载,这个事件无人监听,无害。 */
                 window.dispatchEvent(new Event('resize'));
-
                 const copy = document.getElementById('pfCopy');
                 if (copy) copy.addEventListener('click', () => {
-                    // 直接基于 rep.name 生成分享链接:slug 成功 → ?p=lei;失败 → ?p=%E9%9B%B7
-                    const text = buildShareUrl(rep.name);
-                    const done = () => toast('🔗 分享链接已复制，可直接发微信', 'success');
+                    const text = window.location.href;
+                    const done = () => toast('🔗 成绩单链接已复制', 'success');
                     const fail = () => toast('复制失败，请手动复制地址栏链接', 'error');
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(text).then(done, () => (fb(text) ? done() : fail()));
@@ -865,14 +981,10 @@
                 }
             }
 
-            /* ============================================================
-             * 7. 入口
-             * ============================================================ */
             async function main() {
-                C = window.QPlayerCore;
+                C = window.QPlayerCore; // defer 脚本此刻已就绪
                 const sp = new URLSearchParams(window.location.search);
                 const raw = (sp.get('p') || '').trim();
-
                 if (!C) {
                     document.getElementById('pfRoot').innerHTML =
                         '<div class="pf-empty"><h2>成绩单核心脚本加载失败</h2><p>请检查 player_core.js 是否存在。</p></div>';
@@ -882,46 +994,30 @@
                     renderNotFound('');
                     return;
                 }
-
                 try {
                     const manifest = await C.loadManifest();
                     const rows = C.mergeLocal(await C.ensureAllLoaded(manifest));
-
-                    // 解析 p 参数:兼容三种入参
-                    //   ?p=lei          → 拼音 slug,遍历 rows 找出匹配的球员名
-                    //   ?p=雷           → 汉字名,直接用
-                    //   ?p=%E9%9B%B7    → URLSearchParams 已解码成「雷」,走上一行
-                    let name = raw;
-                    const looksLikeSlug = /^[a-z0-9]+$/i.test(raw);
-                    if (looksLikeSlug) {
-                        const field = pickNameField(rows);
-                        const seen = {};
-                        for (let i = 0; i < rows.length; i++) {
-                            const cand = rows[i][field];
-                            if (!cand || seen[cand]) continue;
-                            seen[cand] = 1;
-                            if (nameToSlug(cand) === raw.toLowerCase()) {
-                                name = cand;
-                                break;
-                            }
-                        }
-                    }
-
+                    // 拼音查找表从数据派生(名册=出现过的球员名),数据到手才能建。
+                    SLUGS = C.playerSlugMaps(
+                        [...new Set(rows.map(r => r.player).filter(Boolean))].map(name => ({
+                            name
+                        })));
+                    // ?p= 先认中文名(兼容旧链接),再认拼音;都匹配不上按原名走空态。
+                    const name = C.resolvePlayerParam(raw, SLUGS) || raw;
                     const rep = C.buildReport(rows, manifest, name);
                     if (!rep) {
-                        renderNotFound(name);
+                        renderNotFound(raw);
                         return;
                     }
                     const honors = C.loadHonors(manifest);
                     if (honors.missing.length)
                         console.warn('[honors] 荣誉表有比 manifest 更新的届(数据入库滞后?):', honors.missing.join(', '));
-                    renderReport(rep, manifest, honors);
+                    renderReport(rep, manifest, honors, rows);
                 } catch (e) {
                     document.getElementById('pfRoot').innerHTML =
                         '<div class="pf-empty"><h2>数据加载失败</h2><p>' + C.esc(e.message) + '</p></div>';
                 }
             }
-
             if (document.readyState === 'loading')
                 document.addEventListener('DOMContentLoaded', main);
             else
