@@ -803,7 +803,7 @@
                 const rowsN = rep.byRank.length;
                 const slugParam = C.slugOf(rep.name, SLUGS);
 
-                // 【修复 1】：剥离系列名称末尾的赛季编号，例如 "苍穹杯 S29" -> "苍穹杯"
+                // 剥离系列名称末尾的赛季编号，例如 "苍穹杯 S29" -> "苍穹杯"
                 const seriesChips = rep.seriesKeys.map(k => {
                     const m = C.seriesMeta(manifest, k);
                     const cleanName = String(m.name).replace(/\s+[A-Za-z]?\d+$/, '').trim();
@@ -824,7 +824,8 @@
                 }
                 const blocks = statBlocks(agg, rankInfo);
 
-                const head = ['届次', '场均得分', '场均篮板', '场均助攻', '场均抢断', '场均盖帽', '场均失误', '场均贡献', '出场', '命中率'];
+                // 【优化 1】：将“出场”移到“场均得分”前面
+                const head = ['届次', '出场', '场均得分', '场均篮板', '场均助攻', '场均抢断', '场均盖帽', '场均失误', '场均贡献', '命中率'];
 
                 const trs = rep.byRank.map((r, i) => {
                     const prev = i > 0 ? rep.byRank[i - 1] : null;
@@ -832,16 +833,18 @@
                     let label = meta && meta.name ? meta.name : r.season;
                     if (label.endsWith(' ' + r.season)) label = label.slice(0, -(r.season.length + 1));
                     const cls = (i === rowsN - 1 ? ' class="pf-latest"' : '');
+
+                    // 【优化 2】：给“出场”加浅蓝色高亮，给“场均得分”加金色高亮，增强数据的可读性
                     return '<tr' + cls + '><td><span class="sg-badge' + C.badgeSeriesClass(manifest, r.season) + '">' +
                         C.esc(r.season) + '</span> ' + C.esc(label) + '</td>' +
-                        '<td>' + C.fmt2(C.avg(r.score, r.app)) + deltaMark(r, prev, 'score') + '</td>' +
+                        '<td style="color:#60a5fa; font-weight:700;">' + r.app + '</td>' +
+                        '<td style="color:var(--gold); font-weight:700;">' + C.fmt2(C.avg(r.score, r.app)) + deltaMark(r, prev, 'score') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.reb, r.app)) + deltaMark(r, prev, 'reb') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.ast, r.app)) + deltaMark(r, prev, 'ast') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.stl, r.app)) + deltaMark(r, prev, 'stl') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.blk, r.app)) + deltaMark(r, prev, 'blk') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.tov, r.app)) + deltaMark(r, prev, 'tov') + '</td>' +
                         '<td>' + C.fmt2(C.avg(r.contribution, r.app)) + deltaMark(r, prev, 'contribution') + '</td>' +
-                        '<td>' + r.app + '</td>' +
                         '<td>' + C.fmt2(C.computedFgPct(r)) + '%</td></tr>';
                 }).join('');
 
@@ -855,7 +858,8 @@
                     seriesChips + '</div>' +
                     '</div>' +
                     '<div class="pf-actions">' +
-                    '<a class="pf-btn pf-btn-primary" href="match-data.html?p=' + encodeURIComponent(slugParam) + '">在数据中心查看<span class="pf-arrow"></span></a>' +
+                    // 【优化 3】：修复了中心按钮空心箭头的问题，并保持文字精简
+                    '<a class="pf-btn pf-btn-primary" href="match-data.html?p=' + encodeURIComponent(slugParam) + '">在数据中心查看 <span class="pf-arrow">→</span></a>' +
                     '<button type="button" class="pf-btn" id="pfCopy">🔗 复制本页链接</button>' +
                     '</div>' +
                     '<div class="pf-hero-strip">' +
