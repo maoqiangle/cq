@@ -4391,3 +4391,147 @@ body {
         height: 58px;
     }
 }
+
+
+/* =====================================================================
+   赛事系列配色（tone 系列）—— 质感提亮优化版（2026-12-06）
+   目标：解决暗色背景下背景发黑的问题，统一官网高饱和明亮色调。
+   ===================================================================== */
+
+
+/* S 苍穹杯：金色 */
+
+.sb-gold {
+    --_soft: rgba(253, 185, 39, .18);
+    --_ink: #FDB927;
+    --_edge: rgba(253, 185, 39, .55);
+}
+
+.sg-badge.sb-gold {
+    background: linear-gradient(135deg, rgba(253, 185, 39, .35), rgba(253, 185, 39, .10));
+    color: #FDB927;
+    border-color: rgba(253, 185, 39, .60);
+}
+
+.season-badge.sb-gold {
+    background: linear-gradient(135deg, rgba(253, 185, 39, .35), rgba(253, 185, 39, .10));
+    color: #FDB927;
+    border-color: rgba(253, 185, 39, .60);
+}
+
+
+/* L 联赛3V3：红色（对应官网的亮红调，不发暗） */
+
+.sb-fire {
+    --_soft: rgba(244, 63, 94, .18);
+    --_ink: #fb7185;
+    --_edge: rgba(244, 63, 94, .55);
+}
+
+.sg-badge.sb-fire {
+    background: linear-gradient(135deg, rgba(244, 63, 94, .35), rgba(244, 63, 94, .10));
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, .60);
+}
+
+.season-badge.sb-fire {
+    background: linear-gradient(135deg, rgba(244, 63, 94, .35), rgba(244, 63, 94, .10));
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, .60);
+}
+
+
+/* Q 全明星赛：紫色（对应官网的高级紫） */
+
+.sb-purple {
+    --_soft: rgba(168, 85, 247, .18);
+    --_ink: #d8b4fe;
+    --_edge: rgba(168, 85, 247, .55);
+}
+
+.sg-badge.sb-purple {
+    background: linear-gradient(135deg, rgba(168, 85, 247, .35), rgba(168, 85, 247, .10));
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, .60);
+}
+
+.season-badge.sb-purple {
+    background: linear-gradient(135deg, rgba(168, 85, 247, .35), rgba(168, 85, 247, .10));
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, .60);
+}
+
+
+/* 备用色兜底（保持原有透明度，确保不会太突兀） */
+
+.sb-cyan {
+    --_soft: rgba(6, 182, 212, .18);
+    --_ink: #67e8f9;
+    --_edge: rgba(6, 182, 212, .55);
+}
+
+.sb-green {
+    --_soft: rgba(34, 197, 94, .18);
+    --_ink: #86efac;
+    --_edge: rgba(34, 197, 94, .55);
+}
+
+.sb-orange {
+    --_soft: rgba(249, 115, 22, .18);
+    --_ink: #fdba74;
+    --_edge: rgba(249, 115, 22, .55);
+}
+
+.sb-red {
+    --_soft: rgba(239, 68, 68, .18);
+    --_ink: #fca5a5;
+    --_edge: rgba(239, 68, 68, .55);
+}
+
+.sg-badge.sb-cyan {
+    background: linear-gradient(135deg, rgba(6, 182, 212, .35), rgba(6, 182, 212, .10));
+    color: #67e8f9;
+    border-color: rgba(6, 182, 212, .60);
+}
+
+.sg-badge.sb-green {
+    background: linear-gradient(135deg, rgba(34, 197, 94, .35), rgba(34, 197, 94, .10));
+    color: #86efac;
+    border-color: rgba(34, 197, 94, .60);
+}
+
+.sg-badge.sb-orange {
+    background: linear-gradient(135deg, rgba(249, 115, 22, .35), rgba(249, 115, 22, .10));
+    color: #fdba74;
+    border-color: rgba(249, 115, 22, .60);
+}
+
+.sg-badge.sb-red {
+    background: linear-gradient(135deg, rgba(239, 68, 68, .35), rgba(239, 68, 68, .10));
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, .60);
+}
+
+.season-badge.sb-cyan {
+    background: linear-gradient(135deg, rgba(6, 182, 212, .35), rgba(6, 182, 212, .10));
+    color: #67e8f9;
+    border-color: rgba(6, 182, 212, .60);
+}
+
+.season-badge.sb-green {
+    background: linear-gradient(135deg, rgba(34, 197, 94, .35), rgba(34, 197, 94, .10));
+    color: #86efac;
+    border-color: rgba(34, 197, 94, .60);
+}
+
+.season-badge.sb-orange {
+    background: linear-gradient(135deg, rgba(249, 115, 22, .35), rgba(249, 115, 22, .10));
+    color: #fdba74;
+    border-color: rgba(249, 115, 22, .60);
+}
+
+.season-badge.sb-red {
+    background: linear-gradient(135deg, rgba(239, 68, 68, .35), rgba(239, 68, 68, .10));
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, .60);
+}

@@ -185,10 +185,8 @@
         var onScroll = function() {
             if (spyTicking) return;
             spyTicking = true;
-            requestAnimationFrame(function() {
-                spyTicking = false;
-                spy();
-            });
+            requestAnimationFrame(function() { spyTicking = false;
+                spy(); });
         };
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll, { passive: true });
