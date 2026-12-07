@@ -1,0 +1,42 @@
+{
+    "cleanUrls": false,
+    "rewrites": [{
+            "source": "/",
+            "destination": "/index.html"
+        },
+        {
+            "source": "index",
+            "destination": "/index.html"
+        },
+        {
+            "source": "match-data",
+            "destination": "/match-data.html"
+        },
+        {
+            "source": "player",
+            "destination": "/player.html"
+        }
+    ],
+    "headers": [{
+            "source": "**/*.html",
+            "headers": [{
+                "key": "Cache-Control",
+                "value": "no-cache"
+            }]
+        },
+        {
+            "source": "**/*.{js,css,jpg,jpeg,png,svg,webp,ico,woff,woff2}",
+            "headers": [{
+                "key": "Cache-Control",
+                "value": "public, max-age=604800"
+            }]
+        },
+        {
+            "source": "/source-data.json",
+            "headers": [{
+                "key": "Cache-Control",
+                "value": "no-cache"
+            }]
+        }
+    ]
+}
