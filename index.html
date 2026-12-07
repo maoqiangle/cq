@@ -71,8 +71,14 @@
         </div>
     </nav>
 
-    <!-- Back to Top Button -->
-    <div class="back-to-top" id="backToTop" title="返回顶部">⬆️</div>
+    <!-- Back to Top Button
+         修复(2026-12-07):
+         ① 删除 emoji ⬆️ —— 与 CSS ::after 紫色箭头重叠(历史 BUG);
+         ② div 改 button —— 原生支持 Tab 聚焦 + Enter/Space 触发,
+            屏幕阅读器识别为按钮,不再需要 role/tabindex;
+         ③ 加 aria-label,读屏器不再只读出「按钮」二字。
+         JS 端按 id="backToTop" 绑定 click,div → button 不影响业务逻辑。 -->
+    <button type="button" class="back-to-top" id="backToTop" title="返回顶部" aria-label="返回顶部"></button>
 
     <!-- Hero Section -->
     <header class="hero">

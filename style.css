@@ -2748,6 +2748,26 @@
      transition: all 0.3s ease;
      z-index: 1000;
      box-shadow: 0 5px 20px rgba(253, 185, 39, 0.4);
+     /* button 元素 reset(2026-12-07:div → button 后必须重置 UA 默认样式,
+        否则浏览器会给 button 加 1px 边框 + 内边距 + 灰色背景,
+        把 .back-to-top 的金色渐变 + 圆形布局冲掉) */
+     border: none;
+     padding: 0;
+     margin: 0;
+     font: inherit;
+     color: inherit;
+     -webkit-appearance: none;
+     appearance: none;
+ }
+
+ /* 键盘聚焦时的可访问性焦点环:鼠标点击不显示,Tab 聚焦才显示,
+    颜色用湖人紫与按钮金色背景对比。 */
+ .back-to-top:focus-visible {
+     outline: 2px solid var(--lakers-purple);
+     outline-offset: 3px;
+ }
+ .back-to-top:focus:not(:focus-visible) {
+     outline: none;
  }
  /* 纯 CSS 上箭头（替代 ⬆️ emoji：Windows 原生渲染是蓝底方块，与金色按钮不搭）。
    正方形左上两边描边，旋转 45° 后该角朝上成 "人"字形尖。 */

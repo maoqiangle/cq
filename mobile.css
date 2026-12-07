@@ -436,10 +436,25 @@ body.modal-open {
     }
     /* ---- 返回顶部:避开 iOS 手势条 ---- */
     .back-to-top {
+        /* 44px 触控目标(Apple HIG / Material Design 推荐最小值),
+           同时给 iPhone 底部 Home 横条与右侧曲屏各留 12~14px 安全距离。 */
         bottom: max(18px, calc(env(safe-area-inset-bottom) + 14px));
         right: max(16px, calc(env(safe-area-inset-right) + 12px));
         width: 44px;
         height: 44px;
+    }
+    /* 触摸设备禁用 hover 上浮放大(2026-12-07):
+       手机上 :hover 会"卡住" —— 用户点一下按钮,hover 状态一直在,
+       按钮保持放大 1.1 倍 + 上浮 5px,看起来怪异。
+       @media (hover: none) 精准命中触摸屏,桌面端不受影响。 */
+    @media (hover: none) {
+        .back-to-top:hover {
+            transform: none;
+            box-shadow: 0 5px 20px rgba(253, 185, 39, 0.4);
+        }
+        .back-to-top:active {
+            transform: scale(.92);
+        }
     }
     .footer {
         padding-bottom: calc(env(safe-area-inset-bottom) + 22px);
