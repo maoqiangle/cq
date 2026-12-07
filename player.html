@@ -950,9 +950,13 @@
     <div class="cq-starry-sky" aria-hidden="true"></div>
 
     <div class="pf-wrap">
+        <!-- 顶部面包屑导航(2026-12-07 简化):
+             用户反馈移动端「←」「⌂」图标占位不美观,去掉图标只留文字链接。
+             保留 .pf-crumb a 的 hover 金色 + 焦点环 + active 缩放,
+             CSS 中 .crumb-arrow 规则保留但已无 DOM 节点引用,无副作用。 -->
         <div class="pf-crumb">
-            <a href="match-data.html"><span class="crumb-arrow" aria-hidden="true">←</span><span>赛事数据中心</span></a>
-            <a href="index.html"><span class="crumb-arrow" aria-hidden="true">⌂</span><span>苍穹俱乐部官网</span></a>
+            <a href="match-data.html">赛事数据中心</a>
+            <a href="index.html">苍穹俱乐部官网</a>
         </div>
         <div id="pfRoot">
             <div class="pf-loading">加载成绩单数据…</div>
