@@ -41,51 +41,68 @@
         
         .pf-crumb {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
             flex-wrap: wrap;
-            margin-bottom: 18px;
+            margin-bottom: 20px;
         }
-        /* 顶部返回链接(2026-12-03 改版):历史上是裸 <a> + hover 虚线,
-           和弹窗/hero 按钮是同一类「看不出可点」。改成 ghost 胶囊,复用
-           .pf-btn 的三支笔语言,但小一号、低调一档 —— 次级导航不抢主操作权重。
+        /* 顶部返回链接(2026-12-07 三次改版,与 .pf-btn 同步):
+           设计上向「导航 vs 操作」的层级差靠拢 ——
+           · crumb 是导航:默认**透明无底无边框**,只用文字+箭头,hover 时才浮现
+             淡金底 + 细描边,平时几乎隐形,不与 hero 内的主按钮抢权重;
+           · 箭头独立成 span(crumb-arrow),hover 时向左位移 2px,文字不动 ——
+             Linear/Vercel 的通行「返回」微交互;
+           · 焦点环、active 缩放与 .pf-btn 保持同一支笔,整体协调。
            ⚠️ 不在此设 min-height:移动端 44px 触控锁由 mobile.css 的
            `.pf-crumb a{min-height:44px}` 兜底,内联样式最后加载会覆盖它,故留空。 */
-        
+
         .pf-crumb a {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            padding: 6px 14px;
-            border: 1px solid var(--border);
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid transparent;
             border-radius: 999px;
-            color: var(--text-secondary);
-            background: rgba(255, 255, 255, .03);
+            color: var(--text-dim);
+            background: transparent;
             text-decoration: none;
             font-size: 13px;
-            font-weight: 600;
-            letter-spacing: .2px;
+            font-weight: 500;
+            letter-spacing: .3px;
             white-space: nowrap;
             cursor: pointer;
             transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
         }
-        
+
+        .pf-crumb a .crumb-arrow {
+            display: inline-block;
+            font-size: 14px;
+            line-height: 1;
+            transition: transform .18s ease;
+            opacity: .8;
+        }
+
         .pf-crumb a:hover {
             color: var(--gold);
-            border-color: rgba(253, 185, 39, .5);
-            background: rgba(253, 185, 39, .08);
+            border-color: rgba(253, 185, 39, .35);
+            background: rgba(253, 185, 39, .06);
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
         }
-        
+        .pf-crumb a:hover .crumb-arrow {
+            transform: translateX(-2px);
+            opacity: 1;
+        }
+
         .pf-crumb a:active {
             transform: translateY(0) scale(.97);
             box-shadow: none;
         }
-        
+
         .pf-crumb a:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
+            color: var(--gold);
         }
         
         /* Hero(2026-12-07 专业化改版):在原有紫金底基础上叠两层氛围光 ——
@@ -180,80 +197,116 @@
             gap: 10px;
             flex-wrap: wrap;
         }
-        /* 工具栏按钮组(2026-12-03 与画像弹窗 .pf-link 同批改版):
-           统一「悬停上浮 + 金色光晕 + 可见焦点环」三支笔。
-           主按钮实心金带投影、次按钮描边、危险按钮软红底 —— 层级一眼可辨。 */
-        
+        /* 工具栏按钮组(2026-12-07 三次改版,与 crumb 同步):
+           在「hover 上浮 + 金色光晕 + 可见焦点环」三支笔基础上,
+           新增**实体感**三支笔 —— 微渐变底、1px 顶部内高光、1px 底部内阴影。
+           让按钮看起来像「浮在卡片上的实体」,而不是「画在卡片上的线框」。
+           · 次按钮:白 6%→3% 微渐变 + inset 0 1px 0 白 8% 顶高光 + inset 0 -1px 0 黑 20% 底影;
+           · 主按钮:在 --gradient-gold 上叠 inset 0 1px 0 白 35% 高光 + inset 0 -2px 4px 黑 15% 底影;
+           · 图标字号统一 14px,与箭头动画协同。 */
+
         .pf-btn {
-            background: rgba(255, 255, 255, .04);
-            color: var(--text-secondary);
+            position: relative;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, .03) 100%);
+            color: var(--text);
             border: 1px solid var(--border-strong);
             border-radius: 999px;
-            padding: 9px 18px;
-            min-height: 38px;
+            padding: 10px 20px;
+            min-height: 40px;
             font-size: 13px;
             font-weight: 700;
-            letter-spacing: .3px;
+            letter-spacing: .4px;
             cursor: pointer;
             text-decoration: none;
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
+            gap: 8px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .08),
+                inset 0 -1px 0 rgba(0, 0, 0, .20),
+                0 2px 6px rgba(0, 0, 0, .20);
             transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease, filter .18s ease;
         }
-        
+
         .pf-btn:hover {
             color: var(--gold);
             border-color: rgba(253, 185, 39, .55);
-            background: rgba(253, 185, 39, .08);
+            background: linear-gradient(180deg, rgba(253, 185, 39, .12) 0%, rgba(253, 185, 39, .06) 100%);
             transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .12),
+                inset 0 -1px 0 rgba(0, 0, 0, .20),
+                0 8px 20px rgba(0, 0, 0, .35),
+                0 0 0 1px rgba(253, 185, 39, .12);
         }
-        
+
         .pf-btn:active {
-            transform: translateY(0) scale(.97);
-            box-shadow: none;
+            transform: translateY(0) scale(.98);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .05),
+                inset 0 2px 4px rgba(0, 0, 0, .30);
         }
-        
+
         .pf-btn:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
         }
-        
+
         .pf-btn:disabled {
             opacity: .45;
             cursor: default;
             transform: none;
             box-shadow: none;
         }
-        
+
         .pf-btn .pf-arrow {
             font-size: 14px;
             line-height: 1;
             transition: transform .18s ease;
         }
-        
+
         .pf-btn:hover .pf-arrow {
             transform: translateX(3px);
         }
-        /* 主按钮:实心金,文字色用 --purple(站内金色徽章的既定配字,对比 6.1 ≥ AA)。
-           原来的 #1a1200 是硬编码,一并收进变量体系。 */
-        
+
+        /* 按钮内 emoji 图标统一字号 14px,避免不同 emoji 自带尺寸差 */
+        .pf-btn .pf-ico {
+            font-size: 14px;
+            line-height: 1;
+            display: inline-block;
+        }
+
+        /* 主按钮:实心金 + 顶部白高光 + 底部内阴影,立体感比次按钮强一档。
+           文字色用 --purple(站内金色徽章的既定配字,对比 6.1 ≥ AA)。 */
+
         .pf-btn-primary {
             background: var(--gradient-gold);
             color: var(--purple);
             border-color: transparent;
-            box-shadow: 0 4px 14px rgba(253, 185, 39, .28);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .35),
+                inset 0 -2px 4px rgba(0, 0, 0, .15),
+                0 4px 14px rgba(253, 185, 39, .30);
+            text-shadow: 0 1px 0 rgba(255, 255, 255, .25);
         }
-        
+
         .pf-btn-primary:hover {
             color: var(--purple);
             background: var(--gradient-gold);
             border-color: transparent;
-            filter: brightness(1.07);
-            box-shadow: 0 8px 24px rgba(253, 185, 39, .42), 0 0 0 3px rgba(253, 185, 39, .14);
+            filter: brightness(1.08);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, .45),
+                inset 0 -2px 4px rgba(0, 0, 0, .15),
+                0 8px 24px rgba(253, 185, 39, .45),
+                0 0 0 3px rgba(253, 185, 39, .15);
+        }
+        .pf-btn-primary:active {
+            box-shadow:
+                inset 0 2px 4px rgba(0, 0, 0, .25),
+                0 2px 6px rgba(253, 185, 39, .25);
         }
         
         @media (prefers-reduced-motion: reduce) {
@@ -885,8 +938,8 @@
 
     <div class="pf-wrap">
         <div class="pf-crumb">
-            <a href="match-data.html">← 赛事数据中心</a>
-            <a href="index.html">苍穹俱乐部官网</a>
+            <a href="match-data.html"><span class="crumb-arrow" aria-hidden="true">←</span><span>赛事数据中心</span></a>
+            <a href="index.html"><span class="crumb-arrow" aria-hidden="true">⌂</span><span>苍穹俱乐部官网</span></a>
         </div>
         <div id="pfRoot">
             <div class="pf-loading">加载成绩单数据…</div>
@@ -1139,8 +1192,8 @@
                     seriesChips + '</div>' +
                     '</div>' +
                     '<div class="pf-actions">' +
-                    '<button type="button" class="pf-btn" id="pfCopy">🔗 复制本页链接</button>' +
-                    '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(slugParam) + '">在数据中心查看</a>' +
+                    '<button type="button" class="pf-btn" id="pfCopy"><span class="pf-ico" aria-hidden="true">🔗</span><span>复制本页链接</span></button>' +
+                    '<a class="pf-btn" href="match-data.html?p=' + encodeURIComponent(slugParam) + '"><span class="pf-ico" aria-hidden="true">📊</span><span>在数据中心查看</span></a>' +
                     '</div>' +
                     '<div class="pf-hero-strip">' +
                     '<div class="pf-toc-card"><div class="pf-toc-label">累计得分</div><div class="pf-toc-value">' + agg.score + '<small>分</small></div></div>' +
