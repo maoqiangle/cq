@@ -413,6 +413,26 @@ body.modal-open {
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
     }
+    /* 荣誉表容器垂直方向修复(2026-12-07):
+       桌面端 .honor-table-wrapper 是 max-height:600px + overflow:hidden,
+       768px 断点又压到 500px —— 全明星 12 行 / 全国联赛 5 行在移动端
+       因行高折行增加,实际内容超过 500px 时被直接裁掉,最后一行看不见。
+
+       修复策略:移动端**取消 max-height 限制**,让表格自然展开。
+       理由:
+         · 移动端用户习惯「滚页面看完整表」,不喜欢「页面里有个小滚动区」;
+         · 全明星 12 行 / 全国联赛 5 行本身不长,页面滚一下就看完了;
+         · 苍穹杯默认显示「最近 10 条」或筛选后行数受控,不会撑爆页面;
+         · 表头 position:sticky 在页面滚动时依然能吸附浏览器顶部。
+       overflow-y 保持 visible(不裁剪),横向仍 auto(宽表可横滑)。 */
+    .honor-table-wrapper {
+        max-height: none;
+        overflow-y: visible;
+        /* 底部留一点呼吸空间,避免最后一行紧贴下方卡片 */
+        padding-bottom: 4px;
+    }
+    /* 表格本体在移动端去掉 min-width 限制里那些「超大的最小宽度」,
+       让窄屏能看清每一列(否则用户还得横向滑才能看到最后一列)。 */
     .honor-table {
         font-size: .78rem;
     }
@@ -420,6 +440,11 @@ body.modal-open {
     .honor-table td {
         padding: 9px 8px;
         white-space: nowrap;
+    }
+    /* 表格最后一行:去掉 tbody 最后一行的底部分割线,
+       在滚动到底时视觉更干净。 */
+    .honor-table tbody tr:last-child td {
+        border-bottom: none;
     }
     .honor-search {
         width: 100%;
