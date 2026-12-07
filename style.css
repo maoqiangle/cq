@@ -2375,6 +2375,23 @@
      align-items: center;
      justify-content: center;
      gap: 10px;
+     /* button 元素 reset(2026-12-07:div → button 后必须重置 UA 默认样式,
+        否则浏览器会给 button 加字体/文字颜色/灰色背景,
+        把紫色渐变背景冲掉) */
+     font: inherit;
+     color: inherit;
+     -webkit-appearance: none;
+     appearance: none;
+ }
+
+ /* 键盘聚焦时的可访问性焦点环(与 .active 选中态区分:
+    active 是金色边框,focus 是紫色 outline 外环)。 */
+ .honor-tab-card:focus-visible {
+     outline: 2px solid var(--lakers-gold);
+     outline-offset: 3px;
+ }
+ .honor-tab-card:focus:not(:focus-visible) {
+     outline: none;
  }
  
  .honor-tab-card::before {

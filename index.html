@@ -363,25 +363,28 @@
             </div>
 
             <!-- Honor Tabs - 卡片式切换 -->
-            <div class="honor-tabs-card">
-                <div class="honor-tab-card active" data-honor="cup">
+            <!-- 荣誉类别切换卡:div → button(2026-12-07 可访问性修复)。
+                 原生支持 Tab 聚焦 + Enter/Space 触发;aria-pressed 告知读屏器选中态。
+                 JS 端按 .honor-tab-card 类选择器绑定,div → button 不影响业务逻辑。 -->
+            <div class="honor-tabs-card" role="group" aria-label="荣誉类别">
+                <button type="button" class="honor-tab-card active" data-honor="cup" aria-pressed="true">
                     <div class="tab-card-icon">🏆</div>
                     <div class="tab-card-title">苍穹杯</div>
                     <div class="tab-card-count" id="honor-cup-count">35 届</div>
                     <div class="tab-card-glow"></div>
-                </div>
-                <div class="honor-tab-card" data-honor="allstar">
+                </button>
+                <button type="button" class="honor-tab-card" data-honor="allstar" aria-pressed="false">
                     <div class="tab-card-icon">🌟</div>
                     <div class="tab-card-title">全明星赛</div>
                     <div class="tab-card-count" id="honor-allstar-count">10 项</div>
                     <div class="tab-card-glow"></div>
-                </div>
-                <div class="honor-tab-card" data-honor="league">
+                </button>
+                <button type="button" class="honor-tab-card" data-honor="league" aria-pressed="false">
                     <div class="tab-card-icon">🔥</div>
                     <div class="tab-card-title">全国联赛</div>
                     <div class="tab-card-count" id="honor-league-count">5 届</div>
                     <div class="tab-card-glow"></div>
-                </div>
+                </button>
             </div>
 
             <!-- Honor Tables -->
@@ -465,7 +468,7 @@
             </h2>
             <div class="contact-grid">
                 <div class="contact-card">
-                    <div class="contact-icon"></div>
+                    <div class="contact-icon">🏀</div>
                     <h3>俱乐部编号</h3>
                     <p class="contact-value">86670</p>
                     <h3>管理员微信</h3>

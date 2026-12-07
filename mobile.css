@@ -1175,3 +1175,62 @@ body.modal-open {
         mask-image: none;
     }
 }
+
+
+/* ============================================================
+   § 触摸设备 hover 卡态统一禁用(2026-12-07)
+   ------------------------------------------------------------
+   问题:手机/平板上 :hover 会"卡住" —— 用户点一下按钮,
+   hover 的 transform / box-shadow / opacity 一直保留,
+   按钮看起来一直「浮着」或「亮着」,无法回到常态。
+
+   原理:@media (hover: none) 精准命中触摸屏(无鼠标),
+   桌面端 hover:hover 仍生效,不影响桌面体验。
+
+   策略:禁用所有 hover 引发的「位置/尺寸/阴影/透明度」变化,
+   保留 :active 反馈(用户按下瞬间的视觉反馈,松手即恢复)。
+   ============================================================ */
+@media (hover: none) {
+
+    /* ---- 首页各按钮 hover 归位 ---- */
+    .quick-link:hover,
+    .cta-button:hover,
+    .honor-tab-card:hover,
+    .honor-filter-btn:hover,
+    .tab-btn:hover,
+    .contact-card:hover,
+    .member-chip:hover,
+    .video-list-item:hover,
+    .tournament-card:hover,
+    .spirit-item:hover,
+    .record-card:hover,
+    .mode-btn:hover,
+    .rs-btn:hover,
+    .tc-btn:hover,
+    .kpi-card:hover,
+    .btn-clear:hover,
+    .btn-reset:hover {
+        transform: none;
+        box-shadow: revert;
+    }
+
+    /* hover 引发的伪元素透明度变化(光晕/渐变层)也一并归位 */
+    .honor-tab-card:hover::before,
+    .quick-link:hover::before,
+    .cta-button:hover::before {
+        opacity: 0;
+        left: -100%;
+    }
+
+    /* 触摸设备的:active 反馈(按下瞬间,松手即恢复) */
+    .quick-link:active,
+    .cta-button:active,
+    .honor-tab-card:active,
+    .honor-filter-btn:active,
+    .tab-btn:active,
+    .mode-btn:active,
+    .rs-btn:active,
+    .tc-btn:active {
+        transform: scale(.97);
+    }
+}
