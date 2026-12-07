@@ -1,0 +1,81 @@
+# ==================== 操作系统 ====================
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ==================== 编辑器 / IDE ====================
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ==================== 运行时依赖 ====================
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pip-cache/
+
+# ==================== 日志与临时文件 ====================
+*.log
+server.log
+_http*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# ==================== 历史物理备份 ====================
+# 有 git 后用 git log 追溯,不再需要这些副本
+*.orig
+*.v1
+*.bak-aggfix
+match-data.html.orig
+match-data.html.v1
+match-data.html.bak-aggfix
+
+# ==================== 一次性审计脚本与输出 ====================
+# 命名约定:下划线前缀 = 一次性,无前缀 = 长期保留
+tools/_*.py
+tools/_*.txt
+tools/_*.js
+tools/_*.json
+
+# ==================== 测试产物 ====================
+.playwright-mcp/
+test-results/
+coverage/
+.nyc_output/
+
+# ==================== Agent 工作笔记 ====================
+memory/
+.agent/
+.claude/
+
+# ==================== 部署工具缓存 ====================
+.vercel
+.netlify
+.wrangler/
+
+# ==================== Trae IDE 自动生成 ====================
+# 「HTML 分享」功能打包的 zip(HTML+CSS+JS+图片快照)。
+# 源头已在仓库,zip 是构建产物;二进制 diff 无意义,且每次分享都变动。
+.trae-html-share-packages/
+
+# ==================== 环境变量(防意外提交) ====================
+.env
+.env.local
+.env.*.local
+
+# ==================== 本地数据库/缓存 ====================
+*.sqlite
+*.sqlite3
+.cache/

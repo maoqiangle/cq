@@ -208,7 +208,12 @@ def build_seasons(doc, sources, registry):
         key = season_code(sid)[0]
         label = normalize_season_label(
             s.get('seasonYear', s.get('year', default_label)), sid, default_label)
-        entry = {'id': sid, 'name': (s.get('name') or sid).strip(), 'file': '%s.js' % sid}
+        # 赛季展示名:优先用系列注册名(如「苍穹杯正赛」「全国联赛」「全明星赛」),
+        # 系列没注册时回落到真源 season.name 剥掉尾部届号 —— 这样 manifest 里
+        # 同一系列的所有届次共用同一个名字,系列改名只动 series 一处,不用逐届同步。
+        fallback = SEASON_CODE_RE.sub('', (s.get('name') or '').strip()).strip() or sid
+        display = (registry.get(key) or {}).get('name') or fallback
+        entry = {'id': sid, 'name': display, 'file': '%s.js' % sid}
         if key in registry:
             entry['series'] = key
         entry['seasonYear'] = label

@@ -912,22 +912,35 @@
             .pf-table td {
                 padding: 8px 6px;
             }
+            /* 届次列瘦身(2026-12-07):历史值 104px,实测 360px 屏占 29%,
+               把 8 个数值列挤到屏外。实际内容只有:
+                 · 徽章 .sg-badge(11px 字 + padding 3/9 + 3~4 字符)≈ 44px
+                 · 名称最长「全明星赛」4 字 × 12px = 48px
+                 · td padding 6+6 = 12px
+               理论最宽 60px,留 16px 余量到 76px 已经宽松。
+               压到 76px 后,数据列多出 28px 横向空间。 */
             .pf-table th:first-child,
             .pf-table td:first-child {
-                width: 104px;
-                min-width: 104px;
+                width: 76px;
+                min-width: 76px;
+                padding-left: 6px;
+                padding-right: 4px;
             }
             /* 徽章独占一行、系列名第二行单行显示。
-               若沿用「徽章+名称」同行折行,104px 会把「全明星赛」拆成
-               「全明星/赛」这种断词;而放宽到 155px 又占掉 360 屏一半宽度。
-               上下排布两头都不妥协:最宽名称 90px < 内容宽 92px,不拆字。 */
+               字号微缩到 11px,与表头同号,名称 4 字 = 44px < 64px 内容宽,不拆字。 */
             .pf-table td:first-child {
                 white-space: normal;
+                font-size: 11px;
+                line-height: 1.35;
             }
             .pf-table td:first-child .sg-badge {
                 display: block;
                 width: fit-content;
                 margin-bottom: 3px;
+                /* 徽章基类自带 margin-right:10px,独占一行时留它只会顶歪视觉中线 */
+                margin-right: 0;
+                font-size: 10px;
+                padding: 2px 7px;
             }
         }
     </style>

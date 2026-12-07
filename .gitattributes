@@ -1,0 +1,43 @@
+# ==================== 全局默认 ====================
+# 所有文本文件入库存 LF,避免 Windows 上 CRLF 噪音污染 diff
+* text=auto eol=lf
+
+# ==================== 文本文件(强制 LF) ====================
+*.html    text eol=lf
+*.css     text eol=lf
+*.js      text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.py      text eol=lf
+*.txt     text eol=lf
+*.svg     text eol=lf
+*.xml     text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+.gitignore     text eol=lf
+.gitattributes text eol=lf
+
+# ==================== 二进制文件(不做换行转换) ====================
+*.jpg     binary
+*.jpeg    binary
+*.png     binary
+*.gif     binary
+*.webp    binary
+*.ico     binary
+*.pdf     binary
+*.zip     binary
+*.woff    binary
+*.woff2   binary
+*.ttf     binary
+*.eot     binary
+
+# ==================== 导出的 diff 语言标记 ====================
+*.html    diff=html
+*.css     diff=css
+*.js      diff=javascript
+*.py      diff=python
+*.md      diff=markdown
+
+# ==================== 中文路径与文件名 ====================
+# 让 git status / git diff 正确显示中文(配合 git config core.quotepath false)
+*.html    -text working-tree-encoding=UTF-8

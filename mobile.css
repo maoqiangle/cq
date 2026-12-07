@@ -694,9 +694,16 @@ body.modal-open {
     .ops-single-item {
         gap: 10px;
     }
+    /* 逐届规模趋势的「人数/场次」小数字(2026-12-07 修复):
+       历史值 1.2rem ≈ 19px,在 34px 宽的柱子上挤到折行,
+       看起来比柱本身还宽,视觉重量喧宾夺主。
+       降到 11px:与桌面 .ops-col-nums 的 10px 接近,
+       仅大 1px 保证手机可读,不再压过柱子。 */
     .ops-num-players,
     .ops-num-apps {
-        font-size: 1.2rem;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0;
     }
     .ops-legend-item {
         font-size: 11.5px;

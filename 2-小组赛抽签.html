@@ -4,25 +4,27 @@
 <head>
     <meta charset="utf-8">
     <title>小组赛抽签</title>
-    <script src="https://libs.baidu.com/jquery/1.10.2/jquery.min.js"></script>
+    <!-- jQuery 3.7.1:修复 1.10.2 的 CVE-2015-9251 等 XSS 漏洞(2026-12-07 安全升级,样式回退时保留) -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <style>
-        /* 图片区域： */
-        
+        /* 图片区域: */
+
         body {
-            background-image: url('basketball1.jpg');
+            /* 2026-12-07:basketball1.jpg 已压缩为 basketball1.webp,同步替换 */
+            background-image: url('basketball1.webp');
             background-repeat: no-repeat;
             background-size: 120%;
             background-attachment: fixed;
         }
         /* 头部位置 */
-        
+
         .header {
             /* background-color: #fff; */
             padding: 20px;
             text-align: center;
         }
         /* 下拉框 */
-        
+
         #overflowTest {
             background: #cfe0d0;
             color: white;
@@ -32,7 +34,7 @@
             overflow: scroll;
             border: 1px solid #ccc;
         }
-        
+
         .wrapDiv {
             width: 100%;
             height: 100vh;
@@ -40,7 +42,7 @@
             padding: 0 20px;
             box-sizing: border-box;
         }
-        
+
         .leftBox {
             display: flex;
             flex-wrap: wrap;
@@ -48,13 +50,13 @@
             font-size: 150%;
             ;
         }
-        
+
         #span {
             float: right;
             top: 30px;
             right: 185px;
         }
-        
+
         #btn {
             width: 100px;
             height: 30px;
@@ -71,7 +73,7 @@
             box-sizing: content-box;
             border-radius: 5px;
         }
-        
+
         .nameBox {
             width: 180px;
             height: 35px;
@@ -88,7 +90,7 @@
             color: transparent;
             font-size: 25px;
         }
-        
+
         .ulBox {
             height: 500px;
             font-weight: bold;
@@ -105,14 +107,14 @@
             animation: siz 5s steps(60) forwards;
             font-weight: bold;
         }
-        
+
         .liBox {
             width: 270px;
             float: left;
             background-color: #fff;
             font-weight: bold;
         }
-        
+
         .selectedName {
             float: left;
             width: 340px;
@@ -123,7 +125,7 @@
             text-align: center;
             font-weight: bold;
         }
-        
+
         h1 {
             color: rgb(233, 225, 225);
             font: 0.875em/1.5em"黑体", "PTSans", "Arial", sans-serif;
@@ -134,7 +136,7 @@
             -webkit-background-clip: text;
             color: transparent;
         }
-        
+
         h3 {
             font-weight: bolder;
             text-align: center;
@@ -148,7 +150,7 @@
             font-weight: bold;
         }
         /* 字体闪动 */
-        
+
         @keyframes siz {
             0% {
                 color: #ffd1ac;
@@ -161,7 +163,7 @@
             }
         }
         /* 字体逐渐出 */
-        
+
         @keyframes siz {
             from {
                 width: 0;
@@ -170,18 +172,18 @@
                 width: 100%;
             }
         }
-        
+
         svg line {
             stroke: #999;
             stroke-width: 4;
             fill: none;
             stroke-dasharray: 43.5;
         }
-        
+
         svg line:fisrt-child {
             stroke-dashoffset: 0;
         }
-        
+
         @keyframes depict {
             from {
                 stroke: red;
@@ -192,7 +194,7 @@
                 stroke-dashoffset: 0;
             }
         }
-        
+
         .gem {
             font-weight: bolder;
             text-align: center;
@@ -223,9 +225,10 @@
             <div id="results" class="selectedName"></div>
 
             <script>
-                // 初始化数据
-                let arr = JSON.parse(localStorage.getItem('myArray')) || [];
-                const sort = JSON.parse(localStorage.getItem('sort')) || 1;
+                // 初始化数据(2026-12-07:key 命名空间升级,与 1.2-队长次轮抽签.html 写入端保持一致。
+                // 样式回退不动这条数据链路,否则页面拿不到队伍。)
+                let arr = JSON.parse(localStorage.getItem('cq_group_draw_teams')) || [];
+                const sort = JSON.parse(localStorage.getItem('cq_group_draw_season')) || 1;
 
                 // 界面初始化
                 document.getElementById('h1-title').innerText = `《苍穹杯》S${sort}届3v3正赛 小组赛抽签`;
@@ -291,7 +294,10 @@
                 // 事件绑定
                 document.getElementById('btn').addEventListener('click', smartGrouping);
                 document.getElementById('refreshBtn').addEventListener('click', () => {
-                    arr = JSON.parse(localStorage.getItem('myArray'));
+                    arr = JSON.parse(localStorage.getItem('cq_group_draw_teams'));
                     window.location.reload();
                 });
             </script>
+</body>
+
+</html>

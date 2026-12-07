@@ -22,6 +22,19 @@
 // ==================== 工具函数模块 ====================
 const Utils = {
     /**
+     * HTML 转义 —— 所有 innerHTML 拼接的用户/数据字段必须走这里。
+     * 与 player_core.js / match-data.html 的 esc() 同一口径:
+     * 转义 & < > " ' 五个字符,防 XSS、防特殊字符破坏布局。
+     * 数据虽然来自仓库内的 data.js(可信),但 match-data.html 允许
+     * 用户导入本地数据,且荣誉表由外部定时任务刷新,源头不可控。
+     */
+    esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    },
+
+    /**
      * 防抖函数
      * @param {Function} func - 原函数
      * @param {number} wait - 等待时间 (ms)
@@ -48,11 +61,17 @@ const Utils = {
 
     /**
      * 高亮搜索匹配文本
+     * 修复:用户输入的 searchTerm 直接进 RegExp 构造器,特殊字符(.*+?[]等)
+     * 会破坏正则甚至抛错;且原文 text 未转义,拼进 innerHTML 时有 XSS 风险。
+     * 两步加固:① 正则元字符转义 ② 文本先 HTML 转义再高亮。
      */
     highlightText(text, searchTerm) {
-        if (!searchTerm) return text;
-        const regex = new RegExp(`(${searchTerm})`, 'gi');
-        return text.replace(regex, '<span class="highlight-match">$1</span>');
+        const safe = Utils.esc(text);
+        if (!searchTerm) return safe;
+        const escaped = String(searchTerm).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (!escaped) return safe;
+        const regex = new RegExp(`(${escaped})`, 'gi');
+        return safe.replace(regex, '<span class="highlight-match">$1</span>');
     },
 
     /**
@@ -98,6 +117,18 @@ const LazyLoader = {
 // ==================== 星空背景动画模块 ====================
 const StarryBackground = {
     init() {
+        /* 动画降级(2026-12-07):
+           · prefers-reduced-motion:前庭敏感用户显式声明不要动效,必须尊重;
+           · 窄屏(< 768px):50 个 DOM 粒子 + 流星在移动端 GPU 上是主要耗电点,
+             首屏滚动帧率实测会从 60 掉到 40+;
+           · 设备内存 < 4GB:低端机也跳过,保留星空 CSS 背景(无 JS 开销)。
+           降级时保留 CSS 静态星空底图,只是不再生成运动粒子。 */
+        const reduced = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const narrow = window.innerWidth < 768;
+        const lowMem = navigator.deviceMemory && navigator.deviceMemory < 4;
+        if (reduced || narrow || lowMem) return;
+
         this.createParticles();
         this.createShootingStars();
     },
@@ -106,7 +137,9 @@ const StarryBackground = {
         const container = Utils.getElement('particles');
         if (!container) return;
 
-        const particleCount = 50;
+        /* 桌面端粒子数从 50 降到 30,视觉差异肉眼难辨,
+           但 DOM 节点减少 40%,布局/重绘压力随之下降。 */
+        const particleCount = 30;
         const fragment = document.createDocumentFragment();
 
         for (let i = 0; i < particleCount; i++) {
@@ -168,7 +201,7 @@ const Renderer = {
         const vpContainer = document.querySelector('.vice-president .role-members');
         if (vpContainer) {
             vpContainer.innerHTML = vicePresidents.members.map(name =>
-                `<div class="member-chip vice-president">${name}</div>`
+                `<div class="member-chip vice-president">${Utils.esc(name)}</div>`
             ).join('');
             const descEl = document.querySelector('.vice-president .role-desc');
             if (descEl) descEl.textContent = vicePresidents.desc;
@@ -177,7 +210,7 @@ const Renderer = {
         const orgContainer = document.querySelector('.organizer .role-members');
         if (orgContainer) {
             orgContainer.innerHTML = organizer.members.map(name =>
-                `<div class="member-chip organizer">${name}</div>`
+                `<div class="member-chip organizer">${Utils.esc(name)}</div>`
             ).join('');
             const descEl = document.querySelector('.organizer .role-desc');
             if (descEl) descEl.textContent = organizer.desc;
@@ -206,21 +239,21 @@ const Renderer = {
     createVideoItem(video, index) {
         const rank = String(index + 1).padStart(2, '0');
         const tags = video.tags ? video.tags.map(tag =>
-            `<span class="video-tag">${tag}</span>`
+            `<span class="video-tag">${Utils.esc(tag)}</span>`
         ).join('') : '';
-        const highlight = video.highlight ? `<div class="video-highlight">⭐ ${video.highlight}</div>` : '';
+        const highlight = video.highlight ? `<div class="video-highlight">⭐ ${Utils.esc(video.highlight)}</div>` : '';
 
         return `
             <div class="video-list-item">
                 <div class="video-rank">#${rank}</div>
                 <div class="video-meta">
-                    <h4 class="video-title">${video.title}</h4>
-                    <p class="video-desc">${video.desc}</p>
+                    <h4 class="video-title">${Utils.esc(video.title)}</h4>
+                    <p class="video-desc">${Utils.esc(video.desc)}</p>
                     ${highlight}
                     <div class="video-tags">${tags}</div>
                     <div class="video-stats">
-                        <span class="video-duration">⏱️ ${video.duration}</span>
-                        <span class="video-views">👁️ ${video.views}</span>
+                        <span class="video-duration">⏱️ ${Utils.esc(video.duration)}</span>
+                        <span class="video-views">👁️ ${Utils.esc(video.views)}</span>
                     </div>
                 </div>
             </div>
@@ -257,7 +290,7 @@ const Renderer = {
         if (thead) {
             thead.innerHTML = `
                 <tr>
-                    ${honor.columns.map(col => `<th>${col}</th>`).join('')}
+                    ${honor.columns.map(col => `<th>${Utils.esc(col)}</th>`).join('')}
                 </tr>
             `;
         }
@@ -269,12 +302,12 @@ const Renderer = {
             case 'cup':
                 tbody.innerHTML = dataToRender.map(row => `
                     <tr class="honor-row">
-                        <td>${row.date}</td>
-                        <td><span class="season-badge">${row.season}</span></td>
-                        <td class="champions">${row.champions}</td>
-                        <td>${row.captain}</td>
-                        <td>${row.mvp}</td>
-                        <td class="ring">${row.ring}</td>
+                        <td>${Utils.esc(row.date)}</td>
+                        <td><span class="season-badge">${Utils.esc(row.season)}</span></td>
+                        <td class="champions">${Utils.esc(row.champions)}</td>
+                        <td>${Utils.esc(row.captain)}</td>
+                        <td>${Utils.esc(row.mvp)}</td>
+                        <td class="ring">${Utils.esc(row.ring)}</td>
                     </tr>
                 `).join('');
                 break;
@@ -286,12 +319,12 @@ const Renderer = {
                                      row.rank.includes('季军') ? 'bronze' : '';
                     return `
                         <tr class="honor-row ${rankClass}">
-                            <td>${row.year}</td>
-                            <td><span class="season-badge">${row.season}</span></td>
-                            <td>${row.rank}</td>
-                            <td class="team-name">${row.team}</td>
-                            <td>${row.count}</td>
-                            <td class="players">${row.players}</td>
+                            <td>${Utils.esc(row.year)}</td>
+                            <td><span class="season-badge">${Utils.esc(row.season)}</span></td>
+                            <td>${Utils.esc(row.rank)}</td>
+                            <td class="team-name">${Utils.esc(row.team)}</td>
+                            <td>${Utils.esc(row.count)}</td>
+                            <td class="players">${Utils.esc(row.players)}</td>
                         </tr>
                     `;
                 }).join('');
@@ -300,14 +333,14 @@ const Renderer = {
             case 'allstar':
                 tbody.innerHTML = dataToRender.map(row => `
                     <tr class="honor-row allstar-row">
-                        <td>${row.date || '-'}</td>
-                        <td><span class="season-badge">${row.season || '-'}</span></td>
-                        <td class="champions">${row.champions || '-'}</td>
-                        <td class="players">${row.members || '-'}</td>
-                        <td>${row.honor || '-'}</td>
-                        <td class="mvp-highlight">${row.mvp || '-'}</td>
-                        <td>${row.three || '-'}</td>
-                        <td>${row.one || '-'}</td>
+                        <td>${Utils.esc(row.date || '-')}</td>
+                        <td><span class="season-badge">${Utils.esc(row.season || '-')}</span></td>
+                        <td class="champions">${Utils.esc(row.champions || '-')}</td>
+                        <td class="players">${Utils.esc(row.members || '-')}</td>
+                        <td>${Utils.esc(row.honor || '-')}</td>
+                        <td class="mvp-highlight">${Utils.esc(row.mvp || '-')}</td>
+                        <td>${Utils.esc(row.three || '-')}</td>
+                        <td>${Utils.esc(row.one || '-')}</td>
                     </tr>
                 `).join('');
                 break;
@@ -321,12 +354,12 @@ const Renderer = {
                                     (row.rank && row.rank.includes('季军')) ? 'bronze' : '';
                     return `
                         <tr class="honor-row ${rankClass}">
-                            <td>${row.year || '-'}</td>
-                            <td>${row.season || row.event || '-'}</td>
-                            <td>${row.rank || row.honor || '-'}</td>
-                            <td>${row.opponent || row.player || '-'}</td>
-                            <td>${row.score || row.stats || '-'}</td>
-                            <td>${row.note || '-'}</td>
+                            <td>${Utils.esc(row.year || '-')}</td>
+                            <td>${Utils.esc(row.season || row.event || '-')}</td>
+                            <td>${Utils.esc(row.rank || row.honor || '-')}</td>
+                            <td>${Utils.esc(row.opponent || row.player || '-')}</td>
+                            <td>${Utils.esc(row.score || row.stats || '-')}</td>
+                            <td>${Utils.esc(row.note || '-')}</td>
                         </tr>
                     `;
                 }).join('');
@@ -384,9 +417,12 @@ const Renderer = {
 
     /**
      * 数字递增动画
+     * 用 document.getElementById 而非 Utils.getElement:
+     * 这些统计元素在 index.html 上并不存在(老布局遗留),静默失败即可,
+     * 不要给控制台刷 warn 噪音。
      */
     animateNumber(elementId, target) {
-        const el = Utils.getElement(elementId);
+        const el = document.getElementById(elementId);
         if (!el) return;
 
         let current = 0;
@@ -411,9 +447,9 @@ const Renderer = {
 
         container.innerHTML = CLUB_DATA.spirit.map(item => `
             <div class="spirit-item">
-                <span class="spirit-icon">${item.icon}</span>
-                <h4>${item.title}</h4>
-                <p>${item.desc}</p>
+                <span class="spirit-icon">${Utils.esc(item.icon)}</span>
+                <h4>${Utils.esc(item.title)}</h4>
+                <p>${Utils.esc(item.desc)}</p>
             </div>
         `).join('');
     },
