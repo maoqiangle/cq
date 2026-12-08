@@ -368,6 +368,16 @@
      }
  }
 
+ /* PC/桌面端隐藏「微信内首次打开…」提示(2026-12-08):
+    hover:hover + pointer:fine 精准命中"有鼠标的桌面设备"(含 Windows 微信内置浏览器),
+    触摸屏手机/平板不满足该条件,提示照常显示。
+    用 display:none 直接移出布局,不影响 .loading-screen 的 flex 居中。 */
+ @media (hover: hover) and (pointer: fine) {
+     .loading-hint {
+         display: none;
+     }
+ }
+
  /* ===== Scroll Progress Bar ===== */
  
  .scroll-progress {

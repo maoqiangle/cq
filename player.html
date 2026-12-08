@@ -927,6 +927,15 @@
             letter-spacing: .2px;
         }
 
+        /* PC/桌面端隐藏「微信内首次打开…」提示(2026-12-08):
+           hover:hover + pointer:fine 命中"有鼠标的桌面设备",
+           手机/平板等触摸设备不满足,提示照常显示。 */
+        @media (hover: hover) and (pointer: fine) {
+            .pf-loading-hint {
+                display: none;
+            }
+        }
+
         /* 真实内容柔和出场(2026-12-08):
            骨架直接可见后,为避免数据到达瞬间「啪」地整块替换造成突兀,
            给渲染结果的顶层节点加一次 0.26s 淡入上移。纯 CSS 选择器实现,
