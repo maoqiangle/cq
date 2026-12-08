@@ -787,11 +787,154 @@
             font-size: 14px;
         }
         
+        /* ===== 加载骨架屏(2026-12-08)=====
+           微信场景:成绩单数据由 defer 脚本注入,弱网下 bundle.js 可能数秒才到,
+           这期间用户看到的就是 HTML 里这段静态骨架 —— 脚本渲染完成后
+           pfRoot.innerHTML 会被整体替换,骨架自动消失,无需任何 JS 配合。
+
+           两个关键取舍:
+           ① 色值全部用字面量 rgba,不引用 match-data.css 的 :root 变量 ——
+              微信里 CSS 到达常晚于 HTML,用变量会让骨架在空窗期掉成黑白;
+           ② 骨架 150ms 后才淡入 —— 二次访问/bundle 命中缓存时加载极快,
+              立刻显示骨架反而「闪眼」。 */
         .pf-loading {
+            padding: 8px 0 40px;
             text-align: center;
-            padding: 80px 0;
-            color: var(--text-secondary);
+        }
+
+        .pf-skeleton {
+            opacity: 0;
+            animation: pfSkIn .3s ease .15s forwards;
+        }
+
+        @keyframes pfSkIn {
+            to { opacity: 1; }
+        }
+
+        /* 骨架块 + 流光。用 ::after 平移做 shimmer,
+           只动 transform(合成层),微信 X5 内核也不掉帧。 */
+        .sk-block {
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .07);
+            border-radius: 8px;
+        }
+
+        .sk-block::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent 0%, rgba(253, 185, 39, .14) 50%, transparent 100%);
+            transform: translateX(-100%);
+            animation: pfShimmer 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pfShimmer {
+            to { transform: translateX(100%); }
+        }
+
+        /* 身份区骨架:与真实 hero 同构(左圆头像 + 两行文字) */
+        .sk-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 18px 16px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(85, 37, 131, .22) 0%, rgba(20, 20, 31, .92) 100%);
+            border: 1px solid rgba(85, 37, 131, .30);
+        }
+
+        .sk-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            flex: 0 0 auto;
+        }
+
+        .sk-hero-lines {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sk-line { height: 12px; border-radius: 6px; }
+        .w40 { width: 40%; }
+        .w55 { width: 55%; }
+
+        /* KPI 三卡骨架 */
+        .sk-kpis {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .sk-kpi { height: 62px; border-radius: 12px; }
+
+        /* 明细卡骨架 */
+        .sk-card {
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .03);
+            border: 1px solid rgba(85, 37, 131, .22);
+        }
+
+        .sk-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .sk-row { height: 13px; border-radius: 7px; }
+
+        /* 加载状态行:金色小环 + 文案 */
+        .pf-loading-status {
+            margin-top: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            color: #B8B8C8;
             font-size: 14px;
+            letter-spacing: .3px;
+        }
+
+        .pf-spin {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid rgba(253, 185, 39, .22);
+            border-top-color: #FDB927;
+            animation: pfSpin .8s linear infinite;
+            box-shadow: 0 0 8px rgba(253, 185, 39, .25);
+        }
+
+        @keyframes pfSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 微信弱网提示:字号小、颜色更暗,不抢主文案 */
+        .pf-loading-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #74748A;
+            letter-spacing: .2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .pf-skeleton {
+                animation: none;
+                opacity: 1;
+            }
+            .sk-block::after {
+                animation: none;
+            }
+            .pf-spin {
+                animation-duration: 2.4s;
+            }
         }
         
         @media (max-width: 768px) {
@@ -955,7 +1098,39 @@
             <a href="index.html"><span class="crumb-arrow" aria-hidden="true">⌂</span><span>苍穹俱乐部官网</span></a>
         </div>
         <div id="pfRoot">
-            <div class="pf-loading">加载成绩单数据…</div>
+            <!-- 骨架屏(静态占位):defer 脚本渲染完成后,本节点内容会被
+                 pfRoot.innerHTML 整体替换,不残留。role=status 让读屏器
+                 播报「成绩单加载中」。 -->
+            <div class="pf-loading" role="status" aria-live="polite" aria-label="成绩单加载中">
+                <div class="pf-skeleton" aria-hidden="true">
+                    <div class="sk-hero">
+                        <div class="sk-block sk-avatar"></div>
+                        <div class="sk-hero-lines">
+                            <div class="sk-block sk-line w55"></div>
+                            <div class="sk-block sk-line w40"></div>
+                        </div>
+                    </div>
+                    <div class="sk-kpis">
+                        <div class="sk-block sk-kpi"></div>
+                        <div class="sk-block sk-kpi"></div>
+                        <div class="sk-block sk-kpi"></div>
+                    </div>
+                    <div class="sk-card">
+                        <div class="sk-block sk-line w40"></div>
+                        <div class="sk-rows">
+                            <div class="sk-block sk-row"></div>
+                            <div class="sk-block sk-row"></div>
+                            <div class="sk-block sk-row"></div>
+                            <div class="sk-block sk-row"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pf-loading-status">
+                    <span class="pf-spin" aria-hidden="true"></span>
+                    <span>成绩单加载中…</span>
+                </div>
+                <div class="pf-loading-hint">微信内首次打开可能需要几秒，请稍候</div>
+            </div>
         </div>
     </div>
 

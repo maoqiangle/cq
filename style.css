@@ -257,8 +257,13 @@
          scroll-behavior: auto !important;
      }
  }
- /* ===== Loading Screen ===== */
- 
+ /* ===== Loading Screen =====
+    2026-12-08 改版:微信场景首屏主用 —— 首页资源多,弱网下白屏等待明显。
+    · 由「emoji 上下弹跳 + 绝对定位文案」改成「轨道环旋转 + 篮球呼吸 + 居中竖排」,
+      视觉更稳,文案与图标不再互相错位(旧版 bottom:20% 在矮屏/横屏会撞上图标);
+    · 三个元素全部为静态 HTML,不依赖任何 JS —— app.js 未到达时同样可显示;
+    · 动画只动 transform/opacity,微信 X5 内核不掉帧。 */
+
  .loading-screen {
      position: fixed;
      top: 0;
@@ -269,37 +274,100 @@
      display: flex;
      align-items: center;
      justify-content: center;
+     /* 纵向排布:图标 → 主文案 → 弱网提示 */
+     flex-direction: column;
+     gap: 24px;
      z-index: 10000;
      transition: opacity 0.5s ease, visibility 0.5s ease;
  }
- 
+
  .loading-screen.hidden {
      opacity: 0;
      visibility: hidden;
  }
- 
- .loading-basketball {
-     font-size: 4rem;
-     animation: loadingBounce 1s ease-in-out infinite;
+
+ /* 图标区:篮球 + 外圈金色轨道环 */
+ .loading-mark {
+     position: relative;
+     width: 92px;
+     height: 92px;
+     display: flex;
+     align-items: center;
+     justify-content: center;
  }
- 
- @keyframes loadingBounce {
+
+ .loading-ring {
+     position: absolute;
+     inset: 0;
+     border-radius: 50%;
+     border: 2px solid rgba(253, 185, 39, .16);
+     border-top-color: var(--lakers-gold);
+     border-right-color: rgba(85, 37, 131, .55);
+     animation: loadingSpin 1.1s linear infinite;
+     box-shadow: 0 0 18px rgba(253, 185, 39, .18);
+ }
+
+ @keyframes loadingSpin {
+     to { transform: rotate(360deg); }
+ }
+
+ /* 篮球呼吸:缩放用 transform,不用 font-size(避免重排) */
+ .loading-basketball {
+     font-size: 2.5rem;
+     line-height: 1;
+     animation: loadingPulse 1.6s ease-in-out infinite;
+ }
+
+ @keyframes loadingPulse {
      0%,
      100% {
-         transform: translateY(0) scale(1);
+         transform: scale(1);
+         opacity: .85;
      }
      50% {
-         transform: translateY(-30px) scale(1.1);
+         transform: scale(1.12);
+         opacity: 1;
      }
  }
- 
+
  .loading-text {
-     position: absolute;
-     bottom: 20%;
-     font-size: 1.2rem;
+     /* 覆盖旧版 absolute 定位:改回文档流,由 flex 居中 */
+     position: static;
+     font-size: 1.05rem;
+     font-weight: 600;
+     letter-spacing: .5px;
      color: var(--lakers-gold);
      animation: pulse 1.5s ease-in-out infinite;
  }
+
+ .loading-hint {
+     margin-top: -12px;
+     font-size: .8rem;
+     color: var(--text-dim);
+     letter-spacing: .3px;
+     opacity: .75;
+ }
+
+ /* 1400ms 后才淡入:命中缓存时首屏极快,避免提示「闪一下」 */
+ .loading-hint {
+     animation: loadingHintIn .4s ease .9s both;
+ }
+
+ @keyframes loadingHintIn {
+     from { opacity: 0; transform: translateY(4px); }
+     to { opacity: .75; transform: translateY(0); }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+     .loading-ring,
+     .loading-basketball,
+     .loading-text,
+     .loading-hint {
+         animation: none;
+         opacity: 1;
+     }
+ }
+
  /* ===== Scroll Progress Bar ===== */
  
  .scroll-progress {

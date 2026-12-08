@@ -3461,6 +3461,8 @@ body {
 .loading-indicator {
     position: fixed;
     top: 20px;
+    /* 微信/iOS 刘海屏避让:不支持 max() 的旧内核会忽略本行,保留上面的 20px */
+    top: max(20px, calc(env(safe-area-inset-top) + 12px));
     left: 50%;
     transform: translateX(-50%);
     z-index: 9998;
@@ -3468,20 +3470,32 @@ body {
     border: 1px solid rgba(253, 185, 39, 0.35);
     padding: 10px 20px;
     border-radius: 30px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(253, 185, 39, 0.06), 0 0 18px rgba(253, 185, 39, 0.12);
     display: flex;
     align-items: center;
     gap: 10px;
     backdrop-filter: blur(10px);
+    /* 胶囊整体呼吸:弱网下等待更久,轻微起伏让用户确认「还在加载」 */
+    animation: li-breathe 2.4s ease-in-out infinite;
+    /* 不拦截点击,加载中仍可滚动页面 */
+    pointer-events: none;
+}
+
+@keyframes li-breathe {
+    0%,
+    100% { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(253, 185, 39, 0.06), 0 0 12px rgba(253, 185, 39, 0.10); }
+    50% { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(253, 185, 39, 0.14), 0 0 22px rgba(253, 185, 39, 0.20); }
 }
 
 .li-spinner {
     width: 16px;
     height: 16px;
-    border: 2px solid rgba(253, 185, 39, 0.25);
+    border: 2px solid rgba(253, 185, 39, 0.22);
     border-top-color: var(--gold);
+    border-right-color: rgba(85, 37, 131, 0.7);
     border-radius: 50%;
     animation: li-spin .8s linear infinite;
+    box-shadow: 0 0 8px rgba(253, 185, 39, 0.3);
 }
 
 @keyframes li-spin {
@@ -3495,6 +3509,15 @@ body {
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-indicator {
+        animation: none;
+    }
+    .li-spinner {
+        animation-duration: 2.4s;
+    }
 }
 
 

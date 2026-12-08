@@ -34,10 +34,15 @@
 </head>
 
 <body>
-    <!-- Loading Screen -->
+    <!-- Loading Screen(2026-12-08 改版):篮球 + 金色轨道环 + 文案 + 微信弱网提示。
+         全部是静态 HTML/CSS —— app.js 未到达时也能显示,不再白屏干等。 -->
     <div class="loading-screen" id="loadingScreen">
-        <div class="loading-basketball">🏀</div>
-        <div class="loading-text">苍穹俱乐部加载中...</div>
+        <div class="loading-mark" aria-hidden="true">
+            <span class="loading-ring"></span>
+            <span class="loading-basketball">🏀</span>
+        </div>
+        <div class="loading-text">苍穹俱乐部加载中…</div>
+        <div class="loading-hint">微信内首次打开可能需要几秒，请稍候</div>
     </div>
 
     <!-- Scroll Progress Bar -->
