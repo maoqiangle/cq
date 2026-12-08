@@ -97,6 +97,42 @@ body {
     flex-direction: column;
     gap: 8px;
 }
+/* ===== Toast 本体(2026-12-08 补齐)=====
+   提示条由 JS 动态创建(el.className='toast toast-success'),
+   静态抽取类名时整组漏掉,导致复制链接后只剩纯文字、无底色圆角与滑入。
+   数值与 match-data.css 一致。 */
+.toast {
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: all .3s ease;
+    max-width: 360px;
+}
+.toast-show {
+    opacity: 1;
+    transform: translateX(0);
+}
+.toast-success {
+    background: rgba(16, 185, 129, 0.9);
+    border: 1px solid #10b981;
+}
+.toast-error {
+    background: rgba(239, 68, 68, 0.9);
+    border: 1px solid #ef4444;
+}
+.toast-info {
+    background: rgba(253, 185, 39, 0.9);
+    border: 1px solid var(--gold);
+    color: #000;
+}
+.toast-warning {
+    background: rgba(245, 158, 11, 0.9);
+    border: 1px solid #f59e0b;
+}
 body {
     position: relative;
 }
@@ -236,6 +272,29 @@ body {
 }
 /* 以下 4 组 .sg-badge 变体同属补齐项(瘦身首轮遗漏):
    表格/荣誉行遇到青绿橙红系列届次时的配色,与 match-data.css 一致。 */
+/* 备用 tone 变量兜底(2026-12-08 补齐):荣誉行 .pf-honor-row 的 .honor-chip
+   通过继承取 --_soft/--_ink/--_edge。清单若改用青/绿/橙/红系列,缺少这几组
+   变量会让 chip 静默退化成灰色兜底。数值与 match-data.css 一致。 */
+.sb-cyan {
+    --_soft: rgba(6, 182, 212, .18);
+    --_ink: #67e8f9;
+    --_edge: rgba(6, 182, 212, .55);
+}
+.sb-green {
+    --_soft: rgba(34, 197, 94, .18);
+    --_ink: #86efac;
+    --_edge: rgba(34, 197, 94, .55);
+}
+.sb-orange {
+    --_soft: rgba(249, 115, 22, .18);
+    --_ink: #fdba74;
+    --_edge: rgba(249, 115, 22, .55);
+}
+.sb-red {
+    --_soft: rgba(239, 68, 68, .18);
+    --_ink: #fca5a5;
+    --_edge: rgba(239, 68, 68, .55);
+}
 .sg-badge.sb-cyan {
     background: linear-gradient(135deg, rgba(6, 182, 212, .35), rgba(6, 182, 212, .10));
     color: #67e8f9;
