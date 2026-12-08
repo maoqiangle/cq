@@ -1,0 +1,315 @@
+/* ============================================================
+   player.css —— 成绩单页专用样式(2026-12-08)
+   ------------------------------------------------------------
+   由来:成绩单页原本引入 match-data.css(100KB/410 个类)+ mobile.css(40KB/200 个类),
+   但实测只用得到其中十几个类 —— 140KB 渲染阻塞 CSS 里 95% 是无用规则。
+
+   本文件由脚本从两份源 CSS 中按「成绩单实际 DOM 类名」精确抽取:
+     · :root 变量 + * / html / body 基线
+     · 成绩单用到的类规则(含 @media 变体)
+     · 上述规则引用到的 @keyframes
+   源文件保持原样,数据中心/首页不受影响。
+
+   ⚠️ 维护约定:成绩单页若新增使用 match-data.css / mobile.css 里的类,
+   必须把对应规则同步补进本文件,否则该样式不会生效。
+   ============================================================ */
+
+:root {
+    
+    color-scheme: dark;
+    --bg: #0a0a0f;
+    --bg-panel: #0f0f18;
+    --bg-card: #14141f;
+    --bg-card-hover: #1c1c2b;
+    --purple: #552583;
+    --purple-light: #7c3a99;
+    --gold: #FDB927;
+    --gold-dim: #b8860b;
+    --red: #C9082A;
+    --blue: #2563eb;
+    --cyan: #06b6d4;
+    --green: #22c55e;
+    --orange: #f97316;
+    --teal: #14b8a6;
+    --text: #ffffff;
+    --text-secondary: #b8b8c8;
+    --text-dim: #666680;
+    
+    --gradient-purple: linear-gradient(135deg, #552583 0%, #7c3a99 100%);
+    --gradient-gold: linear-gradient(135deg, #FDB927 0%, #ffb700 100%);
+    --gradient-fire: linear-gradient(135deg, #C9082A 0%, #ff4444 100%);
+    --shadow-glow: 0 0 40px rgba(253, 185, 39, 0.3);
+    --darker-bg: #050508;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    --radius: 14px;
+    --radius-sm: 8px;
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+html {
+    scroll-behavior: smooth;
+}
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 15% -10%, rgba(85, 37, 131, .25), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(253, 185, 39, .10), transparent 55%), var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+}
+.season-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--purple), var(--purple-light));
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+}
+.pf-ico {
+    font-size: 15px;
+    line-height: 1;
+}
+.pf-arrow {
+    font-size: 14px;
+    line-height: 1;
+    transition: transform .18s ease;
+}
+.pf-link-primary:hover .pf-arrow {
+    transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+.pf-link-primary:hover .pf-arrow {
+        transform: none;
+    }
+}
+.toast-container {
+    position: fixed;
+    top: 80px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+body {
+    position: relative;
+}
+.cq-starry-sky {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: radial-gradient(2px 2px at 20px 30px, rgba(253, 185, 39, 0.8), transparent), radial-gradient(2px 2px at 40px 70px, rgba(255, 255, 255, 0.6), transparent), radial-gradient(1px 1px at 90px 40px, rgba(253, 185, 39, 0.7), transparent), radial-gradient(2px 2px at 130px 80px, rgba(255, 255, 255, 0.5), transparent), radial-gradient(1px 1px at 160px 120px, rgba(253, 185, 39, 0.6), transparent), radial-gradient(2px 2px at 200px 50px, rgba(255, 255, 255, 0.7), transparent), radial-gradient(1px 1px at 250px 160px, rgba(253, 185, 39, 0.5), transparent), radial-gradient(2px 2px at 300px 90px, rgba(255, 255, 255, 0.6), transparent), radial-gradient(1px 1px at 350px 200px, rgba(253, 185, 39, 0.7), transparent), radial-gradient(2px 2px at 400px 140px, rgba(255, 255, 255, 0.5), transparent);
+    background-size: 450px 300px;
+    animation: cqTwinkleSky 5s ease-in-out infinite;
+    opacity: .45;
+    will-change: opacity;
+    transform: translateZ(0);
+}
+.sb-gold,
+.sf-gold {
+    --_grad: var(--gradient-gold);
+    --_glow: rgba(253, 185, 39, .4);
+    --_on: var(--purple);
+    --_soft: rgba(253, 185, 39, .14);
+    --_ink: var(--gold);
+    --_edge: rgba(253, 185, 39, .6);
+}
+.sb-purple,
+.sf-purple {
+    --_grad: var(--gradient-purple);
+    --_glow: rgba(124, 58, 153, .5);
+    --_on: var(--gold);
+    --_soft: rgba(85, 37, 131, .28);
+    --_ink: #d9b8f5;
+    --_edge: rgba(124, 58, 153, .75);
+}
+.sb-fire,
+.sf-fire {
+    --_grad: var(--gradient-fire);
+    --_glow: rgba(201, 8, 42, .45);
+    --_on: #fff;
+    --_soft: rgba(201, 8, 42, .2);
+    --_ink: #ff9d9d;
+    --_edge: rgba(201, 8, 42, .65);
+}
+.season-badge {
+    background: var(--_grad, var(--gradient-purple));
+    box-shadow: 0 0 10px var(--_glow, rgba(85, 37, 131, .4));
+}
+.season-badge[class*="sb-"] {
+    color: var(--_on);
+}
+@media (prefers-reduced-motion: reduce) {
+.cq-starry-sky,
+    .cq-meteor,
+    .hero-crest {
+        animation: none !important;
+    }
+.cq-starry-sky {
+        opacity: .35;
+    }
+}
+@media print {
+.cq-starry-sky,
+    .cq-meteor,
+    .cq-scroll-progress,
+    .cq-back-top,
+    .data-nav {
+        display: none !important;
+    }
+}
+.sb-gold {
+    --_soft: rgba(253, 185, 39, .18);
+    --_ink: #FDB927;
+    --_edge: rgba(253, 185, 39, .55);
+}
+.sg-badge.sb-gold {
+    background: linear-gradient(135deg, rgba(253, 185, 39, .35), rgba(253, 185, 39, .10));
+    color: #FDB927;
+    border-color: rgba(253, 185, 39, .60);
+}
+.season-badge.sb-gold {
+    background: linear-gradient(135deg, rgba(253, 185, 39, .35), rgba(253, 185, 39, .10));
+    color: #FDB927;
+    border-color: rgba(253, 185, 39, .60);
+}
+.sb-fire {
+    --_soft: rgba(244, 63, 94, .18);
+    --_ink: #fb7185;
+    --_edge: rgba(244, 63, 94, .55);
+}
+.sg-badge.sb-fire {
+    background: linear-gradient(135deg, rgba(244, 63, 94, .35), rgba(244, 63, 94, .10));
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, .60);
+}
+.season-badge.sb-fire {
+    background: linear-gradient(135deg, rgba(244, 63, 94, .35), rgba(244, 63, 94, .10));
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, .60);
+}
+.sb-purple {
+    --_soft: rgba(168, 85, 247, .18);
+    --_ink: #d8b4fe;
+    --_edge: rgba(168, 85, 247, .55);
+}
+.sg-badge.sb-purple {
+    background: linear-gradient(135deg, rgba(168, 85, 247, .35), rgba(168, 85, 247, .10));
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, .60);
+}
+.season-badge.sb-purple {
+    background: linear-gradient(135deg, rgba(168, 85, 247, .35), rgba(168, 85, 247, .10));
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, .60);
+}
+.season-badge.sb-cyan {
+    background: linear-gradient(135deg, rgba(6, 182, 212, .35), rgba(6, 182, 212, .10));
+    color: #67e8f9;
+    border-color: rgba(6, 182, 212, .60);
+}
+.season-badge.sb-green {
+    background: linear-gradient(135deg, rgba(34, 197, 94, .35), rgba(34, 197, 94, .10));
+    color: #86efac;
+    border-color: rgba(34, 197, 94, .60);
+}
+.season-badge.sb-orange {
+    background: linear-gradient(135deg, rgba(249, 115, 22, .35), rgba(249, 115, 22, .10));
+    color: #fdba74;
+    border-color: rgba(249, 115, 22, .60);
+}
+.season-badge.sb-red {
+    background: linear-gradient(135deg, rgba(239, 68, 68, .35), rgba(239, 68, 68, .10));
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, .60);
+}
+:root {
+    
+    --header-offset: 52px;
+    
+    --sticky-col-w: 68px;
+}
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+html {
+    
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    
+    overscroll-behavior-y: contain;
+    
+}
+@media (max-width: 768px) {
+.season-badge {
+        font-size: 10.5px;
+        padding: 2px 6px;
+    }
+}
+@media (max-width: 768px) {
+.pf-actions {
+        width: 100%;
+    }
+.pf-actions .pf-btn {
+        flex: 1;
+        justify-content: center;
+        min-height: 44px;
+    }
+.pf-crumb a {
+        min-height: 44px;
+    }
+.pf-table-wrap {
+        overflow-y: clip;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+    }
+.pf-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        background: linear-gradient(180deg, #191926 0%, var(--bg-card) 100%);
+    }
+.pf-table td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 11;
+        background: var(--bg-card);
+        
+        box-shadow: inset -1px 0 0 var(--border), 6px 0 8px -6px rgba(0, 0, 0, .55);
+    }
+.pf-table thead th:first-child {
+        z-index: 13;
+        background: linear-gradient(180deg, #191926 0%, var(--bg-card) 100%);
+        box-shadow: inset -1px 0 0 var(--border), 6px 0 8px -6px rgba(0, 0, 0, .55);
+    }
+.pf-table tr.pf-latest td:first-child {
+        background: #221e1f;
+    }
+.pf-table-wrap {
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+    }
+.pf-table-wrap.no-h-scroll {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+}
+
+/* ===== 引用到的关键帧动画 ===== */
+@keyframes cqTwinkleSky {
+    0%,
+    100% {
+        opacity: .3;
+    }
+    50% {
+        opacity: .6;
+    }
+}

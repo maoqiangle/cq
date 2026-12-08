@@ -18,8 +18,11 @@
     <!-- mobile.js 在本页只用到一件事:明细表横滑渐隐的「滑到底收提示」开关。
          首页导航/弹窗锁/scrollspy 等因页面无对应元素会自然跳过。 -->
     <script defer src="mobile.js"></script>
-    <link rel="stylesheet" href="match-data.css">
-    <link rel="stylesheet" href="mobile.css">
+    <!-- 成绩单页专用样式(2026-12-08 瘦身):
+         原为 match-data.css(100KB) + mobile.css(40KB) 两整份,实测仅十几个类被用到,
+         现由脚本精确抽取为 player.css(约 9KB),首屏渲染阻塞资源减少约 130KB。
+         若本页新增使用 match-data.css / mobile.css 中的类,需同步补进 player.css。 -->
+    <link rel="stylesheet" href="player.css">
     <style>
         /* 成绩单页专属样式。配色全部走 match-data.css 的 :root 变量,不硬编码色值;
            只在既有变量拼不出的地方(涨跌色)补充新变量,同样进 :root。 */
