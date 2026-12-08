@@ -803,12 +803,12 @@
         }
 
         .pf-skeleton {
-            opacity: 0;
-            animation: pfSkIn .3s ease .15s forwards;
-        }
-
-        @keyframes pfSkIn {
-            to { opacity: 1; }
+            /* 2026-12-08 修正:原为 opacity:0 + 延迟 150ms 淡入 ——
+               实测整页就绪仅 255ms,骨架可见窗口不足 100ms,用户根本看不到。
+               现改为立即完全可见:哪怕只有 240ms,也能看到骨架 + 加载文案。
+               (快网下「闪一下」由下方 pfContentIn 的真实内容淡入来柔化) */
+            opacity: 1;
+            animation: none;
         }
 
         /* 骨架块 + 流光。用 ::after 平移做 shimmer,
@@ -924,10 +924,26 @@
             letter-spacing: .2px;
         }
 
+        /* 真实内容柔和出场(2026-12-08):
+           骨架直接可见后,为避免数据到达瞬间「啪」地整块替换造成突兀,
+           给渲染结果的顶层节点加一次 0.26s 淡入上移。纯 CSS 选择器实现,
+           不需要渲染逻辑配合(渲染仍是一次性 innerHTML 替换)。 */
+        #pfRoot > *:not(.pf-loading) {
+            animation: pfContentIn .26s ease both;
+        }
+
+        @keyframes pfContentIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: none; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .pf-skeleton {
                 animation: none;
                 opacity: 1;
+            }
+            #pfRoot > *:not(.pf-loading) {
+                animation: none;
             }
             .sk-block::after {
                 animation: none;
