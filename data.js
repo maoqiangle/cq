@@ -238,6 +238,10 @@ const CLUB_DATA = {
             title: "🔥 全国联赛",
             columns: ["年份", "赛季", "名次", "战队", "人数", "队员名单"],
             data: [
+                // L6 - 2026 年
+                { year: "2026", season: "L6", round: "6", rank: "🏆 冠军", team: "广东队", count: "5 人", players: "牧师(FMVP)△，正经喵，吹杨，碌柚，雷" },
+                { year: "2026", season: "L6", round: "6", rank: "🥈 亚军", team: "鄂川渝联队", count: "4 人", players: "得分王△，阿旭，少女，文公子" },
+                { year: "2026", season: "L6", round: "6", rank: "🥉 季军", team: "福建", count: "3 人", players: "阿拉瓦△，蓝莓，宫城" },
                 // L5 - 2026 年
                 { year: "2026", season: "L5", round: "5", rank: "🏆 冠军", team: "广东队", count: "7 人", players: "雷(FMVP)，玫瑰△，正经喵，吹杨，碌柚，阿哲，牧师" },
                 { year: "2026", season: "L5", round: "5", rank: "🥈 亚军", team: "江苏队", count: "4 人", players: "大虫△，老铁，小包子，周阳廷" },
