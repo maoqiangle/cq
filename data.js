@@ -241,7 +241,7 @@ const CLUB_DATA = {
                 // L6 - 2026 年
                 { year: "2026", season: "L6", round: "6", rank: "🏆 冠军", team: "广东队", count: "5 人", players: "牧师(FMVP)△，正经喵，吹杨，碌柚，雷" },
                 { year: "2026", season: "L6", round: "6", rank: "🥈 亚军", team: "鄂川渝联队", count: "4 人", players: "得分王△，阿旭，少女，文公子" },
-                { year: "2026", season: "L6", round: "6", rank: "🥉 季军", team: "福建", count: "3 人", players: "阿拉瓦△，蓝莓，宫城" },
+                { year: "2026", season: "L6", round: "6", rank: "🥉 季军", team: "福建队", count: "3 人", players: "阿拉瓦△，蓝莓，宫城" },
                 // L5 - 2026 年
                 { year: "2026", season: "L5", round: "5", rank: "🏆 冠军", team: "广东队", count: "7 人", players: "雷(FMVP)，玫瑰△，正经喵，吹杨，碌柚，阿哲，牧师" },
                 { year: "2026", season: "L5", round: "5", rank: "🥈 亚军", team: "江苏队", count: "4 人", players: "大虫△，老铁，小包子，周阳廷" },
@@ -249,7 +249,7 @@ const CLUB_DATA = {
                 // L4 - 2025 年
                 { year: "2025", season: "L4", round: "4", rank: "🏆 冠军", team: "江苏队", count: "4 人", players: "大虫，村长△ (FMVP)，老铁，-" },
                 { year: "2025", season: "L4", round: "4", rank: "🥈 亚军", team: "广东队", count: "9 人", players: "牧师，雷，玫瑰△，阿哲，正经喵，-，吹杨，碌柚，白清枚" },
-                { year: "2025", season: "L4", round: "4", rank: "🥉 季军", team: "福建", count: "3 人", players: "阿拉瓦△，蓝莓，宫城" },
+                { year: "2025", season: "L4", round: "4", rank: "🥉 季军", team: "福建队", count: "3 人", players: "阿拉瓦△，蓝莓，宫城" },
                 // L3 - 2025 年
                 { year: "2025", season: "L3", round: "3", rank: "🏆 冠军", team: "广东队", count: "7 人", players: "牧师，雷 (FMVP)，正经喵，玫瑰△，阿哲，-，-" },
                 { year: "2025", season: "L3", round: "3", rank: "🥈 亚军", team: "江苏队", count: "6 人", players: "大虫△，包子，老铁，马国成，-" },
