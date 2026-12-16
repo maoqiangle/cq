@@ -46,6 +46,8 @@
             allNames: [],
             displayOrder: [],
             selectedNames: [],
+            // 已作废的队长(撤销后不再放回候选池,保持置灰)
+            discardedNames: [],
             currentHighlight: '',
             sort: 1,
             timerId: null,
@@ -72,13 +74,14 @@
     proto.getUnselected = function() {
         var self = this;
         return this.state.displayOrder.filter(function(n) {
-            return self.state.selectedNames.indexOf(n) === -1;
+            return self.state.selectedNames.indexOf(n) === -1 &&
+                self.state.discardedNames.indexOf(n) === -1;
         });
     };
 
     proto.isAllSelected = function() {
         return this.state.displayOrder.length > 0 &&
-            this.state.selectedNames.length === this.state.displayOrder.length;
+            this.getUnselected().length === 0;
     };
 
     /* ==================== UI 渲染 ==================== */
@@ -87,7 +90,8 @@
         var $c = $('#leftBox').empty();
         this.nameToDivMap.clear();
         this.state.displayOrder.forEach(function(name) {
-            var isSel = self.state.selectedNames.indexOf(name) !== -1;
+            var isSel = self.state.selectedNames.indexOf(name) !== -1 ||
+                self.state.discardedNames.indexOf(name) !== -1;
             var $div = $('<div>')
                 .addClass('nameBox')
                 .toggleClass('selected', isSel)
@@ -298,10 +302,10 @@
             return false;
         }
         var last = st.selectedNames.pop();
+        // 抽签不放回:撤销只撤回右侧最后一个签位,该队长不回候选池,
+        // 候选区保持置灰,也不会被再次抽到(作废名单单独记录)。
+        st.discardedNames.push(last);
         this.removeLastResultItem();
-        // 候选区对应卡片恢复可选状态
-        var el = this.nameToDivMap.get(last);
-        if (el) $(el).removeClass('selected');
         st.isCompleted = false;
         this.updateBadge();
         this.updateButton();
@@ -324,6 +328,7 @@
             st.timerId = null;
         }
         st.selectedNames = [];
+        st.discardedNames = [];
         st.currentHighlight = '';
         st.isRunning = false;
         st.isCompleted = false;
@@ -345,6 +350,7 @@
             localStorage.setItem(k + 'AllNames', JSON.stringify(st.allNames));
             localStorage.setItem(k + 'DisplayOrder', JSON.stringify(st.displayOrder));
             localStorage.setItem(k + 'Selected', JSON.stringify(st.selectedNames));
+            localStorage.setItem(k + 'Discarded', JSON.stringify(st.discardedNames));
             localStorage.setItem(k + 'Sort', JSON.stringify(st.sort));
             localStorage.setItem(k + 'Completed', JSON.stringify(st.isCompleted));
 
@@ -366,6 +372,7 @@
             var names = localStorage.getItem(k + 'AllNames');
             var display = localStorage.getItem(k + 'DisplayOrder');
             var selected = localStorage.getItem(k + 'Selected');
+            var discarded = localStorage.getItem(k + 'Discarded');
             var sort = localStorage.getItem(k + 'Sort');
             var completed = localStorage.getItem(k + 'Completed');
 
@@ -380,6 +387,10 @@
             if (selected) {
                 var s = JSON.parse(selected);
                 if (Array.isArray(s)) st.selectedNames = s;
+            }
+            if (discarded) {
+                var ds = JSON.parse(discarded);
+                if (Array.isArray(ds)) st.discardedNames = ds;
             }
             if (sort) {
                 var s2 = JSON.parse(sort);
@@ -406,6 +417,7 @@
             localStorage.removeItem(k + 'AllNames');
             localStorage.removeItem(k + 'DisplayOrder');
             localStorage.removeItem(k + 'Selected');
+            localStorage.removeItem(k + 'Discarded');
             localStorage.removeItem(k + 'Sort');
             localStorage.removeItem(k + 'Completed');
         } catch (e) { /* ignore */ }
@@ -454,6 +466,7 @@
                 st.allNames = raw;
                 st.displayOrder = self.shuffle(raw);
                 st.selectedNames = [];
+                st.discardedNames = [];
                 st.currentHighlight = '';
                 st.isRunning = false;
                 st.isCompleted = false;
