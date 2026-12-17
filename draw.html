@@ -144,6 +144,18 @@
             color: white;
             background: rgba(85, 37, 131, 0.1);
         }
+
+        /* 底部两个入口并排:生成器 / 官网首页 */
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(85, 37, 131, 0.2);
+        }
+
+        .footer-links .back-link {
+            flex: 1 1 220px;
+            border-top: none;
+        }
         /* 响应式适配 */
         
         @media (max-width: 768px) {
@@ -227,7 +239,10 @@
             </div>
         </div>
 
-        <a href="index.html" class="back-link" title="返回苍穹俱乐部官网">🏠 返回官网首页</a>
+        <div class="footer-links">
+            <a href="3-抽签名单生成器.html" target="_blank" rel="noopener" class="back-link">📄 抽签名单生成器</a>
+            <a href="index.html" class="back-link" title="返回苍穹俱乐部官网">🏠 返回官网首页</a>
+        </div>
     </div>
 
     <script>
