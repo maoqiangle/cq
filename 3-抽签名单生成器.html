@@ -372,6 +372,57 @@
             display: none !important;
         }
 
+        /* ===== 摘要识别 ===== */
+        textarea {
+            width: 100%;
+            min-height: 108px;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 13px;
+            line-height: 1.75;
+            color: #1a1a2e;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, .16);
+            border-radius: 10px;
+            outline: none;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            border-color: #b8860b;
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
+        }
+
+        .divider {
+            border-top: 1px dashed rgba(184, 134, 11, .35);
+            margin: 16px 0 14px;
+        }
+
+        .field.wide {
+            flex: 1 1 100%;
+        }
+
+        .preview-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .preview-grid textarea {
+            min-height: 64px;
+        }
+
+        .parse-state {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #2e7d32;
+        }
+
+        .parse-state.bad {
+            color: #c62828;
+        }
+
         .empty {
             font-size: 13px;
             color: #8a8a9a;
@@ -436,6 +487,47 @@
             </div>
             <div class="btn-row">
                 <button class="btn ghost" id="btnTemplate" type="button">⬇️ 下载报名模板</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="dz-main" style="font-size:14px;font-weight:700;color:#7a5d0a;">✍️ 或者直接粘贴组委会的名单摘要</div>
+            <div class="dz-hint" style="margin-bottom:10px;">
+                把「X 个队长为：…」「未当过队长…具体名单为：…」「乐透区…名单为：…」这类文字整段粘进来，
+                点识别自动拆出队长 / 候选池 / 乐透 / 新队长。识别结果可以在下面直接改。
+            </div>
+            <textarea id="summaryText" placeholder="例如：&#10;共有25人报名，其中新人1人。共有队伍数8个，将有1人落选。&#10;按照已报名人员带队分排名，6个队长为：十三、妃子、林北、雷、得分王、意识。&#10;已报名人员中未当过队长共计12人……具体名单为：牧师、大虫、李小龙……&#10;①本届乐透区为首轮前4顺位……名单为：林北、雷、得分王、意识；&#10;③带队分最高2名队长……名单为：十三、妃子；"></textarea>
+            <div class="btn-row">
+                <button class="btn ghost" id="btnParse" type="button">🔍 识别名单</button>
+                <span class="parse-state" id="parseState"></span>
+            </div>
+
+            <div class="hidden" id="summaryPreview">
+                <div class="preview-grid">
+                    <div class="field wide">
+                        <label>队长（按带队分从高到低，前几位即③高分、末几位即①乐透）</label>
+                        <textarea id="smCaptains"></textarea>
+                    </div>
+                    <div class="field wide">
+                        <label>补选候选池（未当过队长、非新人）</label>
+                        <textarea id="smPool"></textarea>
+                    </div>
+                    <div class="field wide">
+                        <label>新队长（②的 2 位；可留空，等 0 页抽完再回读）</label>
+                        <textarea id="smNew"></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="smRegistered">总报名人数</label>
+                        <input type="number" id="smRegistered" min="0" step="1">
+                    </div>
+                    <div class="field">
+                        <label for="smNewcomers">首次参赛人数</label>
+                        <input type="number" id="smNewcomers" min="0" step="1">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn" id="btnBuild" type="button">⚙️ 按摘要生成结果</button>
+                </div>
             </div>
         </div>
 
@@ -530,7 +622,9 @@
                 roster: [],
                 plan: null,
                 fileName: '',
-                columns: null
+                columns: null,
+                mode: 'roster',
+                summaryNew: []
             };
 
             var $ = function(id) { return document.getElementById(id); };
@@ -608,6 +702,7 @@
                 return { rows: rows, map: mapSeen };
             }            /* ---------- 计算 ---------- */
             function computePlan() {
+                if (state.mode === 'summary') return buildSummaryPlan();
                 var roster = state.roster;
                 var teams = Math.max(2, parseInt($('inpTeams').value, 10) || 8);
                 var capRatio = parseFloat($('inpCapRatio').value) || 0.75;
@@ -648,6 +743,148 @@
                     registered: roster.length,
                     newcomers: roster.filter(function(p) { return p.isNewcomer; }).length
                 };
+            }
+
+            /* ---------- 摘要识别 ----------
+               把组委会那种文字摘要拆成名单。只做「按标点切句 + 关键词定位 + 顿号分词」,
+               识别结果全部落到可编辑的文本框里,认错了直接改。 */
+            function splitNames(s) {
+                return String(s || '')
+                    .replace(/[（(][^）)]*[）)]/g, '')
+                    .split(/[、,，\/\s]+/)
+                    .map(function(x) { return x.trim(); })
+                    .filter(function(x) {
+                        return x && x.length <= 8 && !/[0-9]/.test(x) &&
+                            !/^(名单|名单为|名单待抽取|待抽取|人|名|共计|具体)$/.test(x);
+                    });
+            }
+
+            function tailOf(clause) {
+                var m = clause.match(/(?:名单为|名单：|名单:|队长为|名单)\s*[：:]?\s*([^。；;\n]+)/);
+                if (m) return m[1];
+                m = clause.match(/[：:]\s*([^。；;\n]+)/);
+                return m ? m[1] : '';
+            }
+
+            function parseSummary(text) {
+                var raw = String(text || '').replace(/\u3000/g, ' ');
+                var clauses = raw.split(/[。；;\n\r]/).map(function(s) { return s.trim(); }).filter(Boolean);
+                var out = { captains: [], pool: [], newCaptains: [], lottery: [], top: [], registered: null, newcomers: null };
+
+                clauses.forEach(function(c) {
+                    var names = splitNames(tailOf(c));
+                    if (!names.length) return;
+                    if (!out.pool.length && /未当(过|选过)队长|没当过队长|未当选过队长/.test(c)) {
+                        out.pool = names;
+                        return;
+                    }
+                    if (!out.lottery.length && /乐透/.test(c)) {
+                        out.lottery = names;
+                        return;
+                    }
+                    if (!out.top.length && /带队分最高|最高\s*\d*\s*(名|位|个)队长/.test(c)) {
+                        out.top = names;
+                        return;
+                    }
+                    if (!out.newCaptains.length && /新队长|当选的\s*\d*\s*(位|名|个)队长/.test(c)) {
+                        out.newCaptains = names;
+                        return;
+                    }
+                    if (!out.captains.length && /(队长为|队长名单|个队长|位队长)/.test(c)) {
+                        out.captains = names;
+                    }
+                });
+
+                var m = raw.match(/共(?:有)?\s*(\d+)\s*人报名/) || raw.match(/总报名[^\d]{0,8}(\d+)/) ||
+                    raw.match(/报名(?:人数|人员)?[^\d]{0,4}(\d+)\s*人/);
+                if (m) out.registered = parseInt(m[1], 10);
+                m = raw.match(/其中新[人秀]\s*(\d+)\s*人/) || raw.match(/新[人秀]\s*(\d+)\s*人/);
+                if (m) out.newcomers = parseInt(m[1], 10);
+
+                return out;
+            }
+
+            function readNamesFrom(id) {
+                return splitNames($(id).value);
+            }
+
+            function buildSummaryPlan() {
+                var teams = Math.max(2, parseInt($('inpTeams').value, 10) || 8);
+                var capRatio = parseFloat($('inpCapRatio').value) || 0.75;
+                var lotteryRatio = parseFloat($('inpLotteryRatio').value) || 0.5;
+
+                var captainCount = Math.round(teams * capRatio);
+                var lotteryCount = Math.min(captainCount, Math.round(teams * lotteryRatio));
+                var newCaptainCount = Math.max(0, teams - captainCount);
+
+                // 摘要里的队长顺序 = 带队分从高到低
+                var captains = readNamesFrom('smCaptains').slice(0, captainCount).map(function(n, i) {
+                    return { name: n, score: null, order: i };
+                });
+                var topCount = Math.max(0, captains.length - lotteryCount);
+                var pool = readNamesFrom('smPool').map(function(n) { return { name: n, score: null }; });
+
+                var reg = parseInt($('smRegistered').value, 10);
+                var newcomers = parseInt($('smNewcomers').value, 10);
+
+                return {
+                    source: 'summary',
+                    teams: teams,
+                    captainCount: captainCount,
+                    lotteryCount: lotteryCount,
+                    newCaptainCount: newCaptainCount,
+                    captains: captains,
+                    topCaptains: captains.slice(0, topCount),
+                    lotteryCaptains: captains.slice(topCount),
+                    pool: pool,
+                    registered: isNaN(reg) ? captains.length + pool.length : reg,
+                    newcomers: isNaN(newcomers) ? 0 : newcomers,
+                    seated: teams * 3
+                };
+            }
+
+            function doParseSummary() {
+                var text = $('summaryText').value;
+                if (!text.trim()) {
+                    setParseState('先把摘要粘进来', true);
+                    return;
+                }
+                var r = parseSummary(text);
+                if (!r.captains.length && !r.pool.length) {
+                    setParseState('没认出名单，检查一下是不是漏了「…为：」这类句式', true);
+                    $('summaryPreview').classList.remove('hidden');
+                    return;
+                }
+                $('smCaptains').value = r.captains.join('、');
+                $('smPool').value = r.pool.join('、');
+                $('smNew').value = r.newCaptains.join('、');
+                if (r.registered != null) $('smRegistered').value = r.registered;
+                if (r.newcomers != null) $('smNewcomers').value = r.newcomers;
+
+                // 用经济参数校准人数:识别到的人数优先
+                var bits = [];
+                if (r.captains.length) bits.push('队长 ' + r.captains.length + ' 人');
+                if (r.pool.length) bits.push('候选池 ' + r.pool.length + ' 人');
+                if (r.lottery.length) bits.push('乐透 ' + r.lottery.length + ' 人');
+                if (r.top.length) bits.push('高分 ' + r.top.length + ' 人');
+                if (r.newCaptains.length) bits.push('新队长 ' + r.newCaptains.length + ' 人');
+                setParseState('已识别：' + bits.join(' · '), false);
+
+                $('summaryPreview').classList.remove('hidden');
+                applySummaryPlan();
+            }
+
+            function applySummaryPlan() {
+                state.mode = 'summary';
+                state.summaryNew = readNamesFrom('smNew');
+                state.plan = buildSummaryPlan();
+                renderPlan();
+            }
+
+            function setParseState(msg, bad) {
+                var el = $('parseState');
+                el.textContent = msg;
+                el.className = 'parse-state' + (bad ? ' bad' : '');
             }
 
             /* ---------- 渲染 ---------- */
@@ -750,7 +987,8 @@
                         return;
                     }
                     sel.parentNode.classList.remove('hidden');
-                    var current = sel.value;
+                    var current = sel.value ||
+                        (state.mode === 'summary' && state.summaryNew ? (state.summaryNew[idx] || '') : '');
                     sel.innerHTML = '<option value="">— 选择 —</option>' + plan.pool.map(function(p) {
                         return '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>';
                     }).join('');
@@ -777,13 +1015,22 @@
                 });
                 if (dups.length) msgs.push({ t: 'warn', m: '报名表里有重复姓名：' + dups.join('、') + '（只会按同一个人计算，请核对）' });
 
-                var cols = state.columns || {};
-                if (cols.score === undefined) msgs.push({ t: 'err', m: '没有识别到「带队分」列，无法排出队长。' });
-                if (cols.everCaptain === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否当过队长」列，补选池会按「所有人都没当过队长」处理，请确认。' });
-                if (cols.isNewcomer === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否新人」列，新人不会被排除在补选池外。' });
+                if (plan.source === 'summary') {
+                    var list = plan.captains.concat(plan.pool).map(function(p) { return p.name; });
+                    var repeated = list.filter(function(n, i) { return list.indexOf(n) !== i; });
+                    if (repeated.length) msgs.push({ t: 'err', m: '名单里有重复的人：' + repeated.join('、') + '（队长和候选池各出现一次就会重复）' });
+                    if (plan.captains.length < plan.captainCount) {
+                        msgs.push({ t: 'warn', m: '只识别到 ' + plan.captains.length + ' 位队长，按规则应为 ' + plan.captainCount + ' 位，请在上面补全。' });
+                    }
+                } else {
+                    var cols = state.columns || {};
+                    if (cols.score === undefined) msgs.push({ t: 'err', m: '没有识别到「带队分」列，无法排出队长。' });
+                    if (cols.everCaptain === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否当过队长」列，补选池会按「所有人都没当过队长」处理，请确认。' });
+                    if (cols.isNewcomer === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否新人」列，新人不会被排除在补选池外。' });
 
-                var noScore = plan.captains.filter(function(p) { return p.score == null; });
-                if (noScore.length) msgs.push({ t: 'err', m: '以下队长的带队分为空，无法排序：' + noScore.map(function(p) { return p.name; }).join('、') });
+                    var noScore = plan.captains.filter(function(p) { return p.score == null; });
+                    if (noScore.length) msgs.push({ t: 'err', m: '以下队长的带队分为空，无法排序：' + noScore.map(function(p) { return p.name; }).join('、') });
+                }
 
                 if (plan.captains.length < plan.captainCount) {
                     msgs.push({ t: 'err', m: '报名人数不足，无法选出 ' + plan.captainCount + ' 位队长。' });
@@ -967,6 +1214,8 @@
                         state.roster = parsed.rows;
                         state.columns = parsed.map;
                         state.fileName = file.name;
+                        state.mode = 'roster';
+                        state.summaryNew = [];
                         $('fileName').textContent = '✅ 已读取：' + file.name + '（' + parsed.rows.length + ' 行）';
                         $('fileName').classList.remove('hidden');
                         state.plan = computePlan();
@@ -1020,14 +1269,21 @@
             $('btnReadDraw').addEventListener('click', readZeroPageDraw);
             $('btnExport').addEventListener('click', exportList);
             $('btnExportPool').addEventListener('click', exportPool);
+            ['smCaptains', 'smPool', 'smNew', 'smRegistered', 'smNewcomers'].forEach(function(id) {
+                $(id).addEventListener('change', function() {
+                    if (state.mode === 'summary' && state.plan) applySummaryPlan();
+                });
+            });
 
             ['inpTeams', 'inpCapRatio', 'inpLotteryRatio', 'inpSort'].forEach(function(id) {
                 $(id).addEventListener('change', function() {
-                    if (!state.roster.length) return;
+                    if (state.mode !== 'summary' && !state.roster.length) return;
                     state.plan = computePlan();
                     renderPlan();
                 });
             });
+            $('btnParse').addEventListener('click', doParseSummary);
+            $('btnBuild').addEventListener('click', applySummaryPlan);
             ['selNew1', 'selNew2'].forEach(function(id) {
                 $(id).addEventListener('change', renderPlan);
             });
