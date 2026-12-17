@@ -14,12 +14,30 @@
             box-sizing: border-box;
         }
 
+        html,
+        body {
+            height: auto;
+        }
+
         body {
             min-height: 100vh;
             padding: 18px 16px 60px;
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
             color: #1a1a2e;
-            background: #eef2f7 url('basketball2.webp') no-repeat fixed center / 120%;
+            background: #eef2f7;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* 背景图用固定定位的伪元素铺满视口。
+           不用 background-attachment: fixed —— 它在 iOS / 微信 WebView 里
+           会让页面滚不动或抖动。 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: #eef2f7 url('basketball2.webp') no-repeat center / cover;
         }
 
         .page {
@@ -386,6 +404,10 @@
             border-radius: 10px;
             outline: none;
             resize: vertical;
+            /* 高度由脚本按内容撑开:文本不产生内部滚动,
+               手机上一滑就是滚页面,而不是滚输入框 */
+            overflow: hidden;
+            touch-action: pan-y;
         }
 
         textarea:focus {
@@ -432,7 +454,6 @@
         @media (max-width: 720px) {
             body {
                 padding: 12px 10px 40px;
-                background-size: cover;
             }
             h1 {
                 font-size: 20px;
@@ -634,6 +655,17 @@
                 return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
                     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
                 });
+            }
+
+            /* 输入框按内容自增高:避免手机上一滑变成「滚输入框」而不是滚页面 */
+            function autoGrow(el, max) {
+                if (!el) return;
+                var cap = max || 600;
+                el.style.height = 'auto';
+                // +2:box-sizing 是 border-box,高度需补上上下边框,否则会差 2px 产生内部滚动
+                var h = el.scrollHeight + 2;
+                el.style.height = Math.min(h, cap) + 'px';
+                el.style.overflowY = h > cap ? 'auto' : 'hidden';
             }
 
             function truthy(v) {
@@ -862,6 +894,10 @@
                 if (r.registered != null) $('smRegistered').value = r.registered;
                 if (r.newcomers != null) $('smNewcomers').value = r.newcomers;
 
+                ['summaryText'].forEach(function(id) {
+                    autoGrow($(id), 400);
+                });
+
                 // 用经济参数校准人数:识别到的人数优先
                 var bits = [];
                 if (r.captains.length) bits.push('队长 ' + r.captains.length + ' 人');
@@ -880,6 +916,11 @@
                 state.summaryNew = readNamesFrom('smNew');
                 state.plan = buildSummaryPlan();
                 renderPlan();
+                // 必须在预览区显示之后再量高度:display:none 时 scrollHeight 为 0,
+                // 量出来会偏小,残留几像素内部滚动会吃掉手机上的滑动手势
+                ['smCaptains', 'smPool', 'smNew'].forEach(function(id) {
+                    autoGrow($(id), 600);
+                });
             }
 
             function setParseState(msg, bad) {
@@ -1307,6 +1348,11 @@
             });
             $('btnParse').addEventListener('click', doParseSummary);
             $('btnBuild').addEventListener('click', applySummaryPlan);
+            ['summaryText', 'smCaptains', 'smPool', 'smNew'].forEach(function(id) {
+                $(id).addEventListener('input', function() {
+                    autoGrow(this, id === 'summaryText' ? 400 : 600);
+                });
+            });
             ['selNew1', 'selNew2'].forEach(function(id) {
                 $(id).addEventListener('change', renderPlan);
             });
