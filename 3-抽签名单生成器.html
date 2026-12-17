@@ -592,7 +592,8 @@
                 <button class="btn" id="btnExport" type="button">⬇️ 导出完整名单（用于 1.1 / 1.2）</button>
             </div>
             <div class="msg info" style="margin-top:12px">
-                导出后依次导入：0 页（队长抽签）→ 1.1 页（首轮抽签）→ 1.2 页（次轮抽签）→ 2 页（小组赛）。格式与手工整理的表完全一致。
+                导出后依次导入：0 页（队长抽签）→ 1.1 页（首轮抽签）→ 1.2 页（次轮抽签）→ 2 页（小组赛）。<br>
+                导出时还会把名单写入本机缓存：回到 0 / 1.1 / 1.2 页，直接点底部的「↩️ 带入…」按钮即可，不必再上传文件。
             </div>
         </div>
     </div>
@@ -1121,11 +1122,32 @@
                 return { wb: wb, sort: sort };
             }
 
+            /* 同步一份到 localStorage:抽签页的「带入」按钮直接读这份,免下载上传 */
+            function savePlan(plan, sort) {
+                var tokenInfo = buildTokens(plan);
+                var firstRound = [];
+                tokenInfo.groups.forEach(function(g) { firstRound = firstRound.concat(g.tokens); });
+                var secondRound = plan.lotteryCaptains.concat(getNewCaptains(plan)).concat(plan.topCaptains)
+                    .map(function(p) { return p.name; });
+                var complete = getNewCaptains(plan).length >= plan.newCaptainCount;
+                try {
+                    localStorage.setItem('cq_draw_plan', JSON.stringify({
+                        sort: sort,
+                        teams: plan.teams,
+                        captainPool: plan.pool.map(function(p) { return p.name; }),
+                        firstRound: complete ? firstRound : [],
+                        secondRound: complete ? secondRound : [],
+                        savedAt: Date.now()
+                    }));
+                } catch (e) { /* 隐私模式等场景忽略 */ }
+            }
+
             function exportList() {
                 var plan = state.plan;
                 if (getNewCaptains(plan).length < plan.newCaptainCount) return;
                 var out = buildWorkbook();
                 XLSX.writeFile(out.wb, 'S' + out.sort + '抽签名单.xlsx');
+                savePlan(plan, out.sort);
             }
 
             /* 只导出 12 人候选池:供 0 页先抽签,抽完再回来选人、导出完整名单 */
@@ -1143,6 +1165,7 @@
                 var wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, '签位名单');
                 XLSX.writeFile(wb, 'S' + sort + '队长抽签表.xlsx');
+                savePlan(plan, sort);
             }
 
             function downloadTemplate() {

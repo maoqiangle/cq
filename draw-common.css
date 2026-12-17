@@ -294,7 +294,8 @@ h1 {
 
 #btn,
 #clearBtn,
-#resetAllBtn {
+#resetAllBtn,
+#genBtn {
     height: 48px;
     border: none;
     border-radius: 40px;
@@ -370,6 +371,45 @@ h1 {
     cursor: not-allowed;
     opacity: .6;
     box-shadow: none;
+}
+
+/* 「从生成器带入」:绿色系,与抽签(橙)/撤销(金)/重置(红)区分 */
+#genBtn {
+    background: linear-gradient(135deg, #2f855a, #276749);
+    min-width: 130px;
+}
+
+#genBtn:hover:not(:disabled) {
+    transform: scale(1.04);
+    box-shadow: 0 6px 20px rgba(47, 133, 90, .4);
+}
+
+#genBtn:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+    opacity: .6;
+    box-shadow: none;
+}
+
+/* 名单生成器入口(链接样式与按钮同高,不参与抽签逻辑) */
+.bar-link {
+    display: inline-flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+    background: rgba(0, 0, 0, .55);
+    border: 1px solid rgba(255, 255, 255, .35);
+    transition: .2s;
+}
+
+.bar-link:hover {
+    background: rgba(0, 0, 0, .72);
+    transform: translateY(-1px);
 }
 
 /* ===== 滚动条 ===== */

@@ -45,6 +45,8 @@
     <!-- ===== 底部按钮 ===== -->
     <div class="button-bar">
         <input type="button" id="btn" value="🎯 开始抽签">
+        <input type="button" id="genBtn" value="↩️ 带入次轮名单">
+        <a class="bar-link" href="3-抽签名单生成器.html">📄 名单生成器</a>
     </div>
 
     <script src="draw-common.js"></script>
@@ -61,6 +63,7 @@
             storageKey: 'secondRound',
             enableUndo: false,
             enableReset: false,
+            generatorField: 'secondRound',
             clearStorageOnInit: false,
             syncKeysOnSave: function(state) {
                 return {

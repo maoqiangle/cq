@@ -37,6 +37,7 @@
             storageKey: null,
             enableUndo: false,
             enableReset: false,
+            generatorField: null,
             syncKeysOnSave: null,
             clearStorageOnInit: true,
             rollingInterval: 40
@@ -463,30 +464,68 @@
                     clearInterval(st.timerId);
                     st.timerId = null;
                 }
-                st.allNames = raw;
-                st.displayOrder = self.shuffle(raw);
-                st.selectedNames = [];
-                st.discardedNames = [];
-                st.currentHighlight = '';
-                st.isRunning = false;
-                st.isCompleted = false;
-                st.sort = persons[0] && persons[0].sort ? Number(persons[0].sort) : 1;
-
-                self.clearHighlight();
-                self.clearResultList();
-                self.renderCandidates();
-                self.updateBadge();
-                self.updateButton();
-                self.updateTitle();
-                self.updateCountDisplay();
-                self.saveToStorage();
-                $('#ulBox').scrollTop(0);
+                self.loadRoster(raw, persons[0] && persons[0].sort ? Number(persons[0].sort) : 1);
             } catch (err) {
                 alert('⚠️ 解析失败: ' + err.message);
                 console.error(err);
             }
         };
         fr.readAsArrayBuffer(file);
+    };
+
+    /* ==================== 名单装载 ==================== */
+    /* 把「一批名字」装进状态并刷新 UI。上传 Excel 与「从生成器带入」共用同一条路径,
+       避免两套初始化逻辑走偏。 */
+    proto.loadRoster = function(raw, sort) {
+        var st = this.state;
+        if (st.timerId) {
+            clearInterval(st.timerId);
+            st.timerId = null;
+        }
+        st.allNames = raw.slice();
+        st.displayOrder = this.shuffle(raw);
+        st.selectedNames = [];
+        st.discardedNames = [];
+        st.currentHighlight = '';
+        st.isRunning = false;
+        st.isCompleted = false;
+        st.sort = sort || 1;
+
+        this.clearHighlight();
+        this.clearResultList();
+        this.renderCandidates();
+        this.updateBadge();
+        this.updateButton();
+        this.updateTitle();
+        this.updateCountDisplay();
+        this.saveToStorage();
+        $('#ulBox').scrollTop(0);
+    };
+
+    /* 名单生成器写入的名单(同源 localStorage) */
+    DrawLottery.readPlan = function() {
+        try {
+            return JSON.parse(localStorage.getItem('cq_draw_plan') || 'null');
+        } catch (e) {
+            return null;
+        }
+    };
+
+    proto.loadFromGenerator = function() {
+        var plan = DrawLottery.readPlan();
+        if (!plan) {
+            alert('⚠️ 还没有从「抽签名单生成器」写过名单。\n请先打开生成器页导出一次名单，再回来点这里。');
+            return;
+        }
+        var names = plan[this.config.generatorField] || [];
+        if (!names.length) {
+            alert('⚠️ 生成器里还没有这一列名单。\n请回生成器页完成对应步骤（如先选好新队长）再导出。');
+            return;
+        }
+        if (this.state.selectedNames.length &&
+            !confirm('⚠️ 带入新名单会清空当前抽签进度，确定继续？')) return;
+        this.loadRoster(names, plan.sort);
+        alert('✅ 已带入 ' + names.length + ' 条（S' + plan.sort + '）');
     };
 
     /* ==================== 事件绑定 ==================== */
@@ -524,6 +563,9 @@
 
         if (this.config.enableUndo) {
             $('#clearBtn').on('click', function() { self.undoLast(); });
+        }
+        if (this.config.generatorField && $('#genBtn').length) {
+            $('#genBtn').on('click', function() { self.loadFromGenerator(); });
         }
         if (this.config.enableReset) {
             $('#resetAllBtn').on('click', function() { self.resetAll(); });
