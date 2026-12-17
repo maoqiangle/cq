@@ -4688,9 +4688,9 @@ input:focus-visible,
     text-shadow: none;
 }
 
-/* 标题里的 emoji 图标在专业场景里是噪声,隐藏(HTML 结构保留,便于回退) */
+/* 标题图标保留,只去掉原来的外发光滤镜 */
 .nav-title-ico {
-    display: none;
+    filter: none;
 }
 
 .nav-logo-text {
@@ -4737,7 +4737,8 @@ input:focus-visible,
 /* ---------- 2. 英雄区:去掉内发光/多重径向渐变,回归「一块深色面板」 ---------- */
 
 .hero-inner {
-    background: linear-gradient(180deg, #14141d 0%, #0f0f16 100%);
+    /* 恢复紫/金双层氛围渐变(与官网同源),只去掉 60px 内发光与 60px 投影 */
+    background: radial-gradient(circle at 12% 20%, rgba(85, 37, 131, 0.28), transparent 55%), radial-gradient(circle at 90% 100%, rgba(253, 185, 39, 0.16), transparent 55%), linear-gradient(135deg, rgba(85, 37, 131, 0.10) 0%, rgba(20, 20, 31, 0.85) 100%);
     border: 1px solid var(--border);
     box-shadow: none;
     padding: 26px 28px;
@@ -4761,10 +4762,11 @@ input:focus-visible,
     font-size: 26px;
     font-weight: 700;
     letter-spacing: 0;
-    color: var(--text);
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
+    /* 恢复白→金渐变标题(去掉了第三段暗金与字距,保持干净) */
+    background: linear-gradient(90deg, #fff 0%, var(--gold) 65%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
     margin-bottom: 8px;
 }
 
@@ -4779,23 +4781,13 @@ input:focus-visible,
     margin-top: 14px;
 }
 
-/* ---------- 3. KPI:统一为中性卡片 + 单一金色顶线,数值回归白色 ---------- */
+/* ---------- 3. KPI:保留 8 套指标配色,只去掉霓虹发光 ---------- */
 
 .kpi-grid {
     gap: 10px;
 }
 
-.kpi-card,
-.kpi-card.kpi-gold,
-.kpi-card.kpi-purple,
-.kpi-card.kpi-green,
-.kpi-card.kpi-blue,
-.kpi-card.kpi-red,
-.kpi-card.kpi-cyan,
-.kpi-card.kpi-orange,
-.kpi-card.kpi-teal {
-    /* 覆盖 8 套强调色:颜色不再承载区分职能,统一交给金色 */
-    --kpi-color: var(--accent);
+.kpi-card {
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -4803,25 +4795,27 @@ input:focus-visible,
     transition: border-color .18s var(--ease), background .18s var(--ease);
 }
 
+/* 顶线 = 指标色(全宽 2px),比原来整条左侧竖光条克制,但仍能一眼区分 8 个指标 */
 .kpi-card::before {
     top: 0;
     left: 0;
     width: 100%;
     height: 2px;
-    background: var(--accent);
-    opacity: .5;
+    background: var(--kpi-color, var(--accent));
+    opacity: .75;
     box-shadow: none;
     border-radius: 10px 10px 0 0;
 }
 
+/* 右下角保留一层极淡的指标色晕染(原为 0.10 的彩色光斑),给卡片一点温度 */
 .kpi-card::after {
-    display: none;
+    opacity: .12;
 }
 
 .kpi-card:hover {
     transform: none;
     background: var(--surface-3);
-    border-color: var(--border-strong);
+    border-color: var(--kpi-color, var(--border-strong));
     box-shadow: none;
 }
 
@@ -4834,11 +4828,12 @@ input:focus-visible,
     margin-bottom: 6px;
 }
 
+/* 数值回到指标色:这是「有颜色」最直接的落点,但不再加外发光 */
 .kpi-value {
     font-size: 26px;
     font-weight: 700;
     letter-spacing: -.3px;
-    color: var(--text);
+    color: var(--kpi-color, var(--accent));
     text-shadow: none;
     filter: none;
     line-height: 1.1;
@@ -4854,8 +4849,6 @@ input:focus-visible,
 
 .kpi-icon {
     font-size: 12px;
-    filter: grayscale(1);
-    opacity: .6;
 }
 
 /* ---------- 4. 视图页签:分段控件(segmented control) ---------- */
@@ -5077,7 +5070,7 @@ input:focus-visible,
     color: #ff9b9b !important;
 }
 
-/* ---------- 7. 区块标题:金色短横线表达层级,emoji 降为灰阶字形 ---------- */
+/* ---------- 7. 区块标题:金色短横线表达层级,图标保留原色 ---------- */
 
 .section-title {
     font-size: 16px;
@@ -5088,9 +5081,7 @@ input:focus-visible,
 }
 
 .section-title span {
-    font-size: 14px;
-    filter: grayscale(1);
-    opacity: .45;
+    font-size: 16px;
 }
 
 .section-hint {
@@ -5128,8 +5119,8 @@ input:focus-visible,
 
 .board-card::before {
     height: 2px;
-    background: var(--border-strong);
-    opacity: 1;
+    background: linear-gradient(90deg, transparent, var(--tone, var(--accent)), transparent);
+    opacity: .55;
 }
 
 .board-card:hover {
@@ -5143,21 +5134,9 @@ input:focus-visible,
     padding-bottom: 10px;
 }
 
-/* 6 块榜单图标:去掉 6 种彩色底,统一中性底 + 灰阶字形 */
-.board-icon,
-.board-icon-gold,
-.board-icon-purple,
-.board-icon-green,
-.board-icon-cyan,
-.board-icon-red,
-.board-icon-orange {
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
-    background: rgba(255, 255, 255, .05);
+/* 6 块榜单图标:保留各自的彩色底(金/紫/绿/青/红/橙),只去掉内阴影 */
+.board-icon {
     box-shadow: none;
-    filter: grayscale(1);
-    opacity: .75;
 }
 
 .board-title {
@@ -5187,27 +5166,22 @@ input:focus-visible,
     background: linear-gradient(90deg, rgba(253, 185, 39, .09), transparent 65%);
 }
 
-/* 6 块榜单曾用 6 种色相区分项目(金/紫/绿/青/红/橙)。
-   项目已由标题文字表达,颜色再表达一次只是噪声 → 统一为金色进度条。
-   选择器与上面 .board-card:has(...) 同为 (0,2,0),靠书写顺序覆盖。 */
+/* 6 块榜单保留各自的档位色(进度条/数值随项目变色),只去掉条上的外发光 */
 .board-card:has(.board-icon-gold),
 .board-card:has(.board-icon-purple),
 .board-card:has(.board-icon-green),
 .board-card:has(.board-icon-cyan),
 .board-card:has(.board-icon-red),
 .board-card:has(.board-icon-orange) {
-    --tone: var(--accent);
-    --tone-dim: rgba(253, 185, 39, .5);
     --tone-glow: transparent;
 }
 
 .br-bar {
-    background: linear-gradient(90deg, rgba(253, 185, 39, .45), var(--accent));
     box-shadow: none;
 }
 
 .br-value {
-    color: var(--text);
+    color: var(--tone, var(--accent));
     font-weight: 700;
     font-size: 12.5px;
 }
@@ -5232,9 +5206,7 @@ input:focus-visible,
 }
 
 .ops-card-title span {
-    filter: grayscale(1);
-    opacity: .5;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .ops-legend-note {
@@ -5242,21 +5214,22 @@ input:focus-visible,
     color: var(--text-dim);
 }
 
-/* ---------- 8b. 球员卡片:主指标金色、次指标中性,头像去渐变 ---------- */
+/* ---------- 8b. 球员卡片:保留色相与头像渐变 ---------- */
 
 .player-card {
     transition: border-color .18s var(--ease), background .18s var(--ease);
 }
 
 .player-card::before {
-    /* 右上角紫色光斑降为极淡的品牌暗示,不再抢卡片主体 */
-    opacity: .35;
+    /* 右上角紫色光斑保留,压到 .6 作为品牌点缀 */
+    opacity: .6;
 }
 
 .player-card:hover {
-    transform: none;
+    /* 可点击卡片保留轻微上浮,给"能点"的反馈 */
+    transform: translateY(-3px);
     border-color: var(--accent-line);
-    box-shadow: none;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
     background: var(--surface-2);
 }
 
@@ -5265,9 +5238,8 @@ input:focus-visible,
     height: 40px;
     font-size: 16px;
     font-weight: 700;
-    background: rgba(85, 37, 131, .45);
-    border: 1px solid rgba(168, 85, 247, .35);
-    color: #e9d5ff;
+    background: linear-gradient(135deg, var(--purple), var(--purple-light));
+    color: #fff;
 }
 
 .pc-player-name {
@@ -5275,22 +5247,11 @@ input:focus-visible,
     font-weight: 700;
 }
 
-.pc-app {
-    background: rgba(255, 255, 255, .06);
-    border-color: var(--border);
-    color: var(--text-secondary);
-}
-
 .pcm-value {
     font-size: 20px;
     font-weight: 700;
-    color: var(--text);
+    color: var(--gold);
     letter-spacing: -.2px;
-}
-
-/* 三格里只有「场均得分」是主指标,其余回归中性,避免三个金数字抢视线 */
-.pc-metric:first-child .pcm-value {
-    color: var(--accent);
 }
 
 .pcm-label {
@@ -5298,43 +5259,33 @@ input:focus-visible,
     color: var(--text-dim);
 }
 
-/* ---------- 8c. 纪录殿堂:11 种色相 → 统一金色,数值回归白色 ---------- */
-
-.record-gold,
-.record-purple,
-.record-green,
-.record-cyan,
-.record-red,
-.record-orange {
-    --rc-color: var(--accent);
-}
+/* ---------- 8c. 纪录殿堂:保留彩色数值与图标,只压暗晕染 ---------- */
 
 .record-card {
     padding: 16px 14px;
 }
 
-/* 去掉右上角 60px 模糊光斑:它在暗底上会糊出一团脏色 */
+/* 右上角彩色晕染保留但压暗(原 blur 60px / 0.30 → 0.16),不再糊成脏色 */
 .record-card::after {
-    display: none;
+    opacity: .16;
 }
 
 .record-card:hover {
-    transform: none;
-    border-color: var(--accent-line);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
+    border-color: var(--rc-color, var(--accent-line));
 }
 
 .rc-icon {
     font-size: 20px;
     margin-bottom: 8px;
-    filter: grayscale(1);
-    opacity: .55;
 }
 
 .rc-value {
     font-size: 28px;
     font-weight: 700;
     letter-spacing: -.4px;
-    color: var(--text);
+    color: var(--rc-color, var(--accent));
 }
 
 .rc-label {
@@ -5411,20 +5362,9 @@ input:focus-visible,
     background: #1d1d27;
 }
 
-/* 去除「每列一种颜色」:仅保留得分列作为主指标高亮 */
-.td-app,
-.td-reb,
-.td-ast,
-.td-stl,
-.td-blk,
-.td-contri,
-.td-pct {
-    color: var(--text-secondary);
-    font-weight: 500;
-}
-
+/* 主指标「得分」用金色强调,其余数字保持中性 —— 数据表只需一处视觉落点 */
 .td-score {
-    color: var(--text);
+    color: var(--gold);
     font-weight: 700;
     font-size: 13.5px;
 }
