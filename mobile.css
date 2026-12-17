@@ -622,8 +622,8 @@ body.modal-open {
     .tab-bar {
         /* 页签已改为「分段控件」:容器自带 1px 描边与内边距,
            手机端沿用同一套内边距,避免描边与选中块之间出现双层留白 */
-        padding: 5px;
-        gap: 4px;
+        padding: 4px;
+        gap: 2px;
         /* 4 个页签在 375px 上会溢出,改为可滑动 */
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -648,10 +648,14 @@ body.modal-open {
         mask-image: none;
     }
     .tab-btn {
+        /* 等分整行会把「📊 数据总览」压到出现省略号("数据…"),
+           反而丢了信息 → 保持内容宽度,用紧凑内边距把总宽压进一屏;
+           极端窄屏(≤340px)仍可横滑,并保留右缘渐隐提示。 */
         flex: 0 0 auto;
-        padding: 10px 14px;
-        font-size: 12.5px;
+        padding: 10px 8px;
+        font-size: 11px;
         border-radius: 7px;
+        white-space: nowrap;
     }
     .filter-bar {
         padding: 14px;
@@ -665,18 +669,33 @@ body.modal-open {
         flex-wrap: wrap;
         width: 100%;
     }
+    /* 区间筛选(出场数 / 场均得分)是一行 label + 输入 + "-" + 输入。
+       原来输入框 flex-basis 140px,两个加起来超过 330px 可用宽 → 塌成两行,
+       单个筛选项实测 94px 高(整块筛选区 805px)。改为可收缩等分后回到单行。 */
+    .filter-row .filter-group {
+        flex-wrap: nowrap;
+    }
     .filter-label {
         font-size: 12px;
         letter-spacing: 0;
+        flex: 0 0 auto;
     }
     .filter-select,
     .filter-input,
     .filter-input-xs {
         /* flex:1 让下拉在换行后自动铺满,不残留半行空白 */
-        flex: 1 1 140px;
+        flex: 1 1 0;
         min-width: 0;
         min-height: 44px;
         padding: 10px;
+    }
+    .filter-dash {
+        flex: 0 0 auto;
+    }
+    /* 区间筛选用两个输入框,单值筛选(总命中率)只有一个:
+       不设上限时那个唯一输入会被拉成整行宽的"空盒子" */
+    .filter-row .filter-input-xs {
+        max-width: 140px;
     }
     .filter-search {
         flex: 1 1 100%;
@@ -690,6 +709,28 @@ body.modal-open {
     .filter-warn {
         font-size: 11.5px;
         line-height: 1.5;
+    }
+    /* 快捷筛选 chip:每个 chip 上的「本赛季 / 单届」角标在 375px 下占掉约 34px。
+       口径说明在下方的 .filter-hint 里已完整给出 → 手机上只保留 chip 文字。
+       ⚠️ #shortcutChips 是 flex 容器里的 span,默认被 blockify 成 max-content
+       的单一弹性项(实测 628px 宽、9 个 chip 全挤在一行且后半截溢出到屏幕外),
+       必须显式给成可换行的 flex 容器,才真正折行。 */
+    .chip-scope {
+        display: none;
+    }
+    #shortcutChips {
+        display: flex;
+        flex-wrap: wrap;
+        flex: 1 1 0;
+        min-width: 0;
+        gap: 5px;
+    }
+    .chip-shortcut {
+        padding: 6px 9px;
+        font-size: 11px;
+    }
+    .filter-shortcut {
+        gap: 5px;
     }
     .af-chip {
         min-height: 34px;
@@ -1069,9 +1110,11 @@ body.modal-open {
         grid-template-columns: minmax(0, 1fr) 48px 38px;
         font-size: 11.5px;
     }
+    /* 极窄屏页签再收一档:与 ≤768 段保持一致,
+       否则这里会把宽度重新撑回去,4 个页签又要横滑才看得全 */
     .tab-btn {
-        padding: 10px 11px;
-        font-size: 12px;
+        padding: 10px 8px;
+        font-size: 11px;
     }
 }
 
