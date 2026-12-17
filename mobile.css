@@ -620,8 +620,10 @@ body.modal-open {
     }
     /* ---- 视图切换 / 筛选条 ---- */
     .tab-bar {
-        padding: 10px 14px;
-        gap: 6px;
+        /* 页签已改为「分段控件」:容器自带 1px 描边与内边距,
+           手机端沿用同一套内边距,避免描边与选中块之间出现双层留白 */
+        padding: 5px;
+        gap: 4px;
         /* 4 个页签在 375px 上会溢出,改为可滑动 */
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -649,6 +651,7 @@ body.modal-open {
         flex: 0 0 auto;
         padding: 10px 14px;
         font-size: 12.5px;
+        border-radius: 7px;
     }
     .filter-bar {
         padding: 14px;
@@ -664,7 +667,7 @@ body.modal-open {
     }
     .filter-label {
         font-size: 12px;
-        letter-spacing: .5px;
+        letter-spacing: 0;
     }
     .filter-select,
     .filter-input,

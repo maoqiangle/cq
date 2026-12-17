@@ -4598,3 +4598,958 @@ body {
     color: #fca5a5;
     border-color: rgba(239, 68, 68, .60);
 }
+
+
+/* =====================================================================
+   ===== v3 专业数据看板设计规范层 (2026-12-17) =====
+   本层只改「呈现」,不动任何数据逻辑、DOM 结构与脚本事件。
+   设计原则(通用数据产品规范):
+     1. 颜色只表达语义,不表达装饰 —— 全站单一强调色(金),其余中性灰阶;
+     2. 数字是主角 —— 数值白色 + 等宽数字(tabular-nums),彩色只留给「得分」;
+     3. 面与线分离 —— 卡片靠 1px 描边分层,不靠投影/发光;
+     4. 组件同源 —— 按钮 / 输入框 / 卡片共用同一套高度、圆角、边框、焦点环;
+     5. 中文不拉字距,字重收敛到 700(Windows 下 800 会发糊);
+     6. 对比度达标 —— 正文次要色 ≥ 4.5:1(WCAG AA)。
+   ===================================================================== */
+
+:root {
+    /* --- 表面与线 --- */
+    --bg: #0a0a0f;
+    --bg-panel: #0e0e16;
+    --bg-card: #12121a;
+    --bg-card-hover: #17171f;
+    --surface-2: #17171f;
+    --surface-3: #1c1c26;
+    --border: rgba(255, 255, 255, .07);
+    --border-strong: rgba(255, 255, 255, .14);
+    /* --- 文字:三级层次,全部通过 AA --- */
+    --text: #f4f4f7;
+    --text-secondary: #b4b4c2;
+    --text-dim: #8b8b9e;
+    /* 原 #666680 在 #14141f 上只有 3.29:1,11px 标签不可读,提亮到 5.4:1 */
+    /* --- 单一强调色 --- */
+    --accent: #FDB927;
+    --accent-soft: rgba(253, 185, 39, .12);
+    --accent-line: rgba(253, 185, 39, .45);
+    /* --- 尺寸令牌 --- */
+    --radius: 14px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --ctl-h: 36px;
+    --ease: cubic-bezier(.4, 0, .2, 1);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    --shadow-lg: 0 14px 36px rgba(0, 0, 0, .45);
+}
+
+body {
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 号位等宽:所有数字列纵向对齐,扫读时不会跳字宽 */
+.kpi-value,
+#resultCount,
+.page-info,
+.board-row,
+.br-val,
+.data-table td,
+.record-card,
+.ops-col-nums,
+.ops-series-row,
+.sp-num,
+.tc-input {
+    font-variant-numeric: tabular-nums;
+}
+
+/* 全站统一焦点环:键盘可达性(原样式几乎全部 outline:none) */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+    outline: 2px solid rgba(253, 185, 39, .75);
+    outline-offset: 2px;
+}
+
+/* ---------- 1. 顶部导航 ---------- */
+
+.data-nav {
+    padding: 12px 28px;
+    background: rgba(10, 10, 15, .82);
+    box-shadow: none;
+}
+
+.nav-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-shadow: none;
+}
+
+/* 标题里的 emoji 图标在专业场景里是噪声,隐藏(HTML 结构保留,便于回退) */
+.nav-title-ico {
+    display: none;
+}
+
+.nav-logo-text {
+    letter-spacing: .5px;
+    font-weight: 700;
+}
+
+.nav-back,
+.nav-tool,
+.nav-import {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+}
+
+.nav-back,
+.nav-tool {
+    color: var(--text-secondary);
+    border-color: var(--border);
+}
+
+.nav-back:hover,
+.nav-tool:hover {
+    background: rgba(255, 255, 255, .05);
+    border-color: var(--border-strong);
+    color: var(--text);
+    transform: none;
+}
+
+.nav-import {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+}
+
+.nav-import:hover {
+    background: rgba(253, 185, 39, .2);
+    border-color: var(--accent);
+}
+
+/* ---------- 2. 英雄区:去掉内发光/多重径向渐变,回归「一块深色面板」 ---------- */
+
+.hero-inner {
+    background: linear-gradient(180deg, #14141d 0%, #0f0f16 100%);
+    border: 1px solid var(--border);
+    box-shadow: none;
+    padding: 26px 28px;
+}
+
+.hero-inner::before {
+    background: linear-gradient(90deg, transparent, var(--accent-line), transparent);
+    opacity: .55;
+}
+
+.hero-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+    margin-bottom: 10px;
+}
+
+.hero-heading {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--text);
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    margin-bottom: 8px;
+}
+
+.hero-sub {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-dim);
+    max-width: 100%;
+}
+
+.hero-slogan {
+    margin-top: 14px;
+}
+
+/* ---------- 3. KPI:统一为中性卡片 + 单一金色顶线,数值回归白色 ---------- */
+
+.kpi-grid {
+    gap: 10px;
+}
+
+.kpi-card,
+.kpi-card.kpi-gold,
+.kpi-card.kpi-purple,
+.kpi-card.kpi-green,
+.kpi-card.kpi-blue,
+.kpi-card.kpi-red,
+.kpi-card.kpi-cyan,
+.kpi-card.kpi-orange,
+.kpi-card.kpi-teal {
+    /* 覆盖 8 套强调色:颜色不再承载区分职能,统一交给金色 */
+    --kpi-color: var(--accent);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: none;
+    transition: border-color .18s var(--ease), background .18s var(--ease);
+}
+
+.kpi-card::before {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--accent);
+    opacity: .5;
+    box-shadow: none;
+    border-radius: 10px 10px 0 0;
+}
+
+.kpi-card::after {
+    display: none;
+}
+
+.kpi-card:hover {
+    transform: none;
+    background: var(--surface-3);
+    border-color: var(--border-strong);
+    box-shadow: none;
+}
+
+.kpi-label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+}
+
+.kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    color: var(--text);
+    text-shadow: none;
+    filter: none;
+    line-height: 1.1;
+}
+
+.kpi-trend {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-dim);
+}
+
+.kpi-icon {
+    font-size: 12px;
+    filter: grayscale(1);
+    opacity: .6;
+}
+
+/* ---------- 4. 视图页签:分段控件(segmented control) ---------- */
+
+.tab-bar {
+    margin: 20px auto 0;
+    padding: 5px 5px;
+    gap: 4px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.tab-btn {
+    margin-bottom: 0;
+    padding: 9px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow: hidden;
+    transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease);
+}
+
+/* 旧版下划线指示器全部停用,改由「选中块」表达状态 */
+.tab-btn::after {
+    display: none;
+}
+
+.tab-btn:hover,
+.tab-btn:hover::after {
+    width: auto;
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+}
+
+.tab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+    font-weight: 700;
+    /* 覆盖「苍穹皮肤层」加在选中页签上的 18px 金色外发光 */
+    box-shadow: none;
+}
+
+/* ---------- 5. 筛选区:独立卡片 + 统一控件规格 ---------- */
+
+.filter-bar {
+    margin: 12px auto 0;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    gap: 12px;
+    background: var(--bg-panel);
+}
+
+.filter-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--text-dim);
+}
+
+.filter-select,
+.filter-input,
+.page-size,
+.tc-input,
+.fp-search {
+    height: var(--ctl-h);
+    min-width: 96px;
+    padding: 0 10px;
+    font-size: 13px;
+    line-height: normal;
+    background: rgba(255, 255, 255, .04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    transition: border-color .16s var(--ease), background .16s var(--ease), box-shadow .16s var(--ease);
+}
+
+.filter-select:hover,
+.filter-input:hover,
+.page-size:hover {
+    border-color: var(--border-strong);
+}
+
+.filter-select:focus,
+.filter-input:focus,
+.page-size:focus,
+.tc-input:focus,
+.fp-search:focus {
+    border-color: var(--accent-line);
+    background: rgba(255, 255, 255, .06);
+    box-shadow: 0 0 0 3px rgba(253, 185, 39, .12);
+}
+
+.filter-input-xs {
+    width: 72px;
+    min-width: 0;
+}
+
+.filter-dash {
+    font-size: 11px;
+    color: var(--text-dim);
+    opacity: .8;
+}
+
+.btn-clear {
+    width: var(--ctl-h);
+    height: var(--ctl-h);
+    font-size: 13px;
+    color: var(--text-dim);
+    border-radius: var(--radius-sm);
+}
+
+.btn-clear:hover {
+    color: #ff8a8a;
+    border-color: rgba(255, 107, 107, .45);
+    background: rgba(255, 107, 107, .06);
+}
+
+/* 快捷筛选 chip:中性描边,选中才上金色 */
+.chip-shortcut {
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    transition: border-color .16s var(--ease), color .16s var(--ease), background .16s var(--ease);
+}
+
+.chip-shortcut:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.chip-shortcut.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.shortcut-label {
+    font-size: 11.5px;
+    letter-spacing: 0;
+    color: var(--text-dim);
+}
+
+/* 口径说明:从「黄色竖条提示框」降级为一行安静注释 */
+.filter-hint {
+    margin-top: 0;
+    padding: 0 0 0 2px;
+    border-left: none;
+    background: none;
+    border-radius: 0;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    opacity: 1;
+}
+
+.filter-hint b {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.filter-warn {
+    margin-top: 0;
+    font-size: 11.5px;
+    border-radius: 4px;
+    border-left-width: 2px;
+}
+
+/* ---------- 6. 结果条:并入内容流,按钮降为中性次级动作 ---------- */
+
+.result-bar {
+    margin: 0 auto;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+#resultCount {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.btn-export {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    transition: color .16s var(--ease), border-color .16s var(--ease), background .16s var(--ease);
+}
+
+.btn-export:hover {
+    background: rgba(255, 255, 255, .05);
+    border-color: var(--border-strong);
+    color: var(--text);
+}
+
+.btn-danger {
+    background: transparent !important;
+    border-color: var(--border) !important;
+    color: #e08a8a !important;
+}
+
+.btn-danger:hover {
+    background: rgba(255, 107, 107, .08) !important;
+    border-color: rgba(255, 107, 107, .4) !important;
+    color: #ff9b9b !important;
+}
+
+/* ---------- 7. 区块标题:金色短横线表达层级,emoji 降为灰阶字形 ---------- */
+
+.section-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.section-title span {
+    font-size: 14px;
+    filter: grayscale(1);
+    opacity: .45;
+}
+
+.section-hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-dim);
+}
+
+.board-section-title::after {
+    width: 32px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: .8;
+    /* 4-10 行原有的 10px 外发光一并关掉 */
+    box-shadow: none;
+}
+
+/* ---------- 8. 卡片:统一表面,取消「非交互卡片」的悬停位移 ---------- */
+
+.board-card,
+.ops-card,
+.record-card,
+.player-card,
+.dist-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    box-shadow: none;
+}
+
+.board-card {
+    background-image: none;
+    transition: border-color .18s var(--ease);
+}
+
+.board-card::before {
+    height: 2px;
+    background: var(--border-strong);
+    opacity: 1;
+}
+
+.board-card:hover {
+    transform: none;
+    border-color: var(--border-strong);
+    box-shadow: none;
+}
+
+.board-header {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+}
+
+/* 6 块榜单图标:去掉 6 种彩色底,统一中性底 + 灰阶字形 */
+.board-icon,
+.board-icon-gold,
+.board-icon-purple,
+.board-icon-green,
+.board-icon-cyan,
+.board-icon-red,
+.board-icon-orange {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    background: rgba(255, 255, 255, .05);
+    box-shadow: none;
+    filter: grayscale(1);
+    opacity: .75;
+}
+
+.board-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0;
+}
+
+.board-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+.board-row {
+    padding: 7px 6px;
+    transition: background .16s var(--ease);
+}
+
+/* 悬停不再横移 2px:数据行位移会破坏纵向对齐 */
+.board-row:hover {
+    transform: none;
+    background: rgba(255, 255, 255, .04);
+}
+
+.board-row:nth-child(1) {
+    background: linear-gradient(90deg, rgba(253, 185, 39, .09), transparent 65%);
+}
+
+/* 6 块榜单曾用 6 种色相区分项目(金/紫/绿/青/红/橙)。
+   项目已由标题文字表达,颜色再表达一次只是噪声 → 统一为金色进度条。
+   选择器与上面 .board-card:has(...) 同为 (0,2,0),靠书写顺序覆盖。 */
+.board-card:has(.board-icon-gold),
+.board-card:has(.board-icon-purple),
+.board-card:has(.board-icon-green),
+.board-card:has(.board-icon-cyan),
+.board-card:has(.board-icon-red),
+.board-card:has(.board-icon-orange) {
+    --tone: var(--accent);
+    --tone-dim: rgba(253, 185, 39, .5);
+    --tone-glow: transparent;
+}
+
+.br-bar {
+    background: linear-gradient(90deg, rgba(253, 185, 39, .45), var(--accent));
+    box-shadow: none;
+}
+
+.br-value {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 12.5px;
+}
+
+.br-rank-top {
+    font-size: 14px;
+}
+
+.record-card {
+    transition: border-color .18s var(--ease);
+}
+
+.record-card:hover {
+    box-shadow: none;
+    border-color: var(--accent-line);
+}
+
+.ops-card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.ops-card-title span {
+    filter: grayscale(1);
+    opacity: .5;
+    font-size: 13px;
+}
+
+.ops-legend-note {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+/* ---------- 8b. 球员卡片:主指标金色、次指标中性,头像去渐变 ---------- */
+
+.player-card {
+    transition: border-color .18s var(--ease), background .18s var(--ease);
+}
+
+.player-card::before {
+    /* 右上角紫色光斑降为极淡的品牌暗示,不再抢卡片主体 */
+    opacity: .35;
+}
+
+.player-card:hover {
+    transform: none;
+    border-color: var(--accent-line);
+    box-shadow: none;
+    background: var(--surface-2);
+}
+
+.pc-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+    font-weight: 700;
+    background: rgba(85, 37, 131, .45);
+    border: 1px solid rgba(168, 85, 247, .35);
+    color: #e9d5ff;
+}
+
+.pc-player-name {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.pc-app {
+    background: rgba(255, 255, 255, .06);
+    border-color: var(--border);
+    color: var(--text-secondary);
+}
+
+.pcm-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -.2px;
+}
+
+/* 三格里只有「场均得分」是主指标,其余回归中性,避免三个金数字抢视线 */
+.pc-metric:first-child .pcm-value {
+    color: var(--accent);
+}
+
+.pcm-label {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+/* ---------- 8c. 纪录殿堂:11 种色相 → 统一金色,数值回归白色 ---------- */
+
+.record-gold,
+.record-purple,
+.record-green,
+.record-cyan,
+.record-red,
+.record-orange {
+    --rc-color: var(--accent);
+}
+
+.record-card {
+    padding: 16px 14px;
+}
+
+/* 去掉右上角 60px 模糊光斑:它在暗底上会糊出一团脏色 */
+.record-card::after {
+    display: none;
+}
+
+.record-card:hover {
+    transform: none;
+    border-color: var(--accent-line);
+}
+
+.rc-icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+    filter: grayscale(1);
+    opacity: .55;
+}
+
+.rc-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.4px;
+    color: var(--text);
+}
+
+.rc-label {
+    font-size: 12px;
+    letter-spacing: 0;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.rc-detail {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-dim);
+}
+
+/* ---------- 9. 数据明细表:数字右对齐 + 中性表头 + 唯一高亮列 ---------- */
+.data-table-wrap {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+}
+
+.data-table {
+    font-size: 13px;
+}
+
+.data-table thead th {
+    padding: 10px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-strong);
+}
+
+/* 数字列右对齐 = 数据表通行的扫读方式(首位/末位对齐,位数可比) */
+.data-table thead th:nth-child(n+3),
+.data-table tbody td:nth-child(n+3) {
+    text-align: right;
+}
+
+.data-table td {
+    padding: 9px 10px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+
+.data-row:nth-child(even) {
+    background: rgba(255, 255, 255, .018);
+}
+
+/* 粘性列背景必须与斑马纹同步,否则横滚时首两列颜色对不上 */
+.data-table thead th:nth-child(1),
+.data-table tbody td:nth-child(1),
+.data-table thead th:nth-child(2),
+.data-table tbody td:nth-child(2) {
+    background: var(--bg-card);
+}
+
+/* 表头行整行同色:上面那条会把表头前两格刷成卡片色,与其余表头差一档 */
+.data-table thead th:nth-child(1),
+.data-table thead th:nth-child(2) {
+    background: var(--surface-2);
+}
+
+.data-row:nth-child(even) td:nth-child(1),
+.data-row:nth-child(even) td:nth-child(2) {
+    background: #16161f;
+}
+
+.data-row:hover td:nth-child(1),
+.data-row:hover td:nth-child(2) {
+    background: #1d1d27;
+}
+
+/* 去除「每列一种颜色」:仅保留得分列作为主指标高亮 */
+.td-app,
+.td-reb,
+.td-ast,
+.td-stl,
+.td-blk,
+.td-contri,
+.td-pct {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.td-score {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13.5px;
+}
+
+.td-player {
+    font-weight: 600;
+}
+
+.td-date {
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+/* 分组标题行:紫色渐变 → 中性分组条 + 金色届次徽标
+   (提高一级特异性,压过上面给首列铺的 .data-table tbody td:nth-child(1)) */
+.data-table tbody .season-group-row td {
+    background: var(--surface-3);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table tbody .season-group-row:hover td {
+    background: var(--surface-3);
+}
+
+/* ---------- 10. 工具栏:分段控件 + 分页规格统一 ---------- */
+
+.detail-mode {
+    gap: 0;
+}
+
+.detail-mode .filter-label {
+    margin-right: 8px;
+}
+
+.mode-btn {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 0;
+    border-color: var(--border);
+    background: rgba(255, 255, 255, .03);
+    color: var(--text-dim);
+    transition: color .16s var(--ease), background .16s var(--ease), border-color .16s var(--ease);
+}
+
+.mode-btn:first-of-type {
+    border-radius: var(--radius-xs) 0 0 var(--radius-xs);
+}
+
+.mode-btn:last-of-type {
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+.mode-btn + .mode-btn {
+    margin-left: -1px;
+}
+
+.mode-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, .05);
+}
+
+.mode-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+    position: relative;
+    z-index: 1;
+}
+
+.page-btn {
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    border-radius: var(--radius-xs);
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, .03);
+}
+
+.page-info {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.page-size {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    border-radius: var(--radius-xs);
+}
+
+/* 球员画像排序下拉与上述控件同规格 */
+.players-sort .filter-select {
+    height: 32px;
+}
+
+/* ---------- 11. 动效克制:只过渡颜色/边框,并尊重系统「减少动态效果」 ---------- */
+
+/* 顶部滚动进度条:3px + 8px 金色辉光 → 2px 实色,更像产品而非灯带 */
+.cq-scroll-progress {
+    height: 2px;
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cq-starry-sky,
+    .cq-meteor {
+        animation: none !important;
+        opacity: .25;
+    }
+    .cq-scroll-progress {
+        transition: none;
+    }
+    *,
+    *::before,
+    *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+    html {
+        scroll-behavior: auto;
+    }
+}
