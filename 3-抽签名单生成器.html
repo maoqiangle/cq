@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽签名单生成器 · 苍穹杯</title>
+    <!-- xlsx 0.18.5:与其它抽签页同版本,用于读取报名表 / 生成模板与名单 -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            padding: 18px 16px 60px;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            color: #1a1a2e;
+            background: #eef2f7 url('basketball2.webp') no-repeat fixed center / 120%;
+        }
+
+        .page {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        /* ===== 顶部 ===== */
+        .top-bar {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 800;
+            color: goldenrod;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+        }
+
+        .subtitle {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #4a4a5a;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .nav-links a {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #7a5d0a;
+            text-decoration: none;
+            background: rgba(255, 255, 255, .8);
+            border: 1px solid rgba(184, 134, 11, .35);
+            border-radius: 20px;
+            padding: 5px 14px;
+            transition: .2s;
+        }
+
+        .nav-links a:hover {
+            background: #f5e6c4;
+            transform: translateY(-1px);
+        }
+
+        /* ===== 卡片 ===== */
+        .card {
+            background: rgba(255, 255, 255, .94);
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(20, 20, 40, .12);
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(224, 224, 224, .7);
+        }
+
+        .card h2 {
+            font-size: 16px;
+            font-weight: 800;
+            color: #7a5d0a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .card h2 .step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #fff;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        /* ===== 上传 ===== */
+        .drop-zone {
+            border: 2px dashed rgba(184, 134, 11, .45);
+            border-radius: 14px;
+            padding: 22px 16px;
+            text-align: center;
+            background: rgba(245, 230, 196, .25);
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--dz-active, #b8860b);
+            background: rgba(245, 230, 196, .55);
+        }
+
+        .drop-zone .dz-main {
+            font-size: 14px;
+            font-weight: 700;
+            color: #7a5d0a;
+        }
+
+        .drop-zone .dz-hint {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #77778a;
+            line-height: 1.7;
+        }
+
+        .drop-zone input[type=file] {
+            display: none;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            font-size: 12.5px;
+            color: #2e7d32;
+            font-weight: 700;
+        }
+
+        /* ===== 按钮 ===== */
+        .btn {
+            border: none;
+            border-radius: 24px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #fff;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: .2s;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            box-shadow: 0 4px 12px rgba(230, 126, 34, .28);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(230, 126, 34, .38);
+        }
+
+        .btn:disabled {
+            background: #babac4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn.ghost {
+            background: #fff;
+            color: #7a5d0a;
+            border: 1px solid rgba(184, 134, 11, .45);
+            box-shadow: none;
+        }
+
+        .btn.ghost:hover:not(:disabled) {
+            background: #f5e6c4;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 14px;
+        }
+
+        /* ===== 参数 ===== */
+        .params {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #55556a;
+        }
+
+        .field input,
+        .field select {
+            width: 150px;
+            height: 36px;
+            padding: 0 10px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a1a2e;
+            background: #fff;
+            border: 1px solid rgba(0, 0, 0, .16);
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: #b8860b;
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, .15);
+        }
+
+        .field .tip {
+            font-size: 11.5px;
+            color: #8a8a9a;
+        }
+
+        /* ===== 摘要 ===== */
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #4a3a00;
+            background: #fdf3dd;
+            border: 1px solid rgba(184, 134, 11, .35);
+            border-radius: 20px;
+            padding: 5px 13px;
+        }
+
+        .chip b {
+            color: #b8860b;
+            font-size: 14px;
+        }
+
+        .chip.warn {
+            color: #8a2c00;
+            background: #fdeee2;
+            border-color: rgba(230, 126, 34, .5);
+        }
+
+        /* ===== 表格 ===== */
+        table.grid {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        table.grid th,
+        table.grid td {
+            border: 1px solid rgba(0, 0, 0, .08);
+            padding: 7px 10px;
+            text-align: left;
+        }
+
+        table.grid th {
+            background: #f7f3e8;
+            color: #6a5200;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        table.grid td.num {
+            font-weight: 700;
+            color: #b8860b;
+            white-space: nowrap;
+        }
+
+        table.grid tr:hover td {
+            background: #fcfaf3;
+        }
+
+        .mono {
+            font-family: "SF Mono", Menlo, Consolas, monospace;
+            font-size: 12px;
+            color: #4a4a5a;
+            line-height: 1.6;
+            word-break: break-all;
+        }
+
+        .badge-group {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            color: #fff;
+            border-radius: 6px;
+            padding: 2px 8px;
+            margin-right: 6px;
+        }
+
+        .g-lottery {
+            background: #e67e22;
+        }
+
+        .g-new {
+            background: #7b1fa2;
+        }
+
+        .g-top {
+            background: #2e7d32;
+        }
+
+        .g-out {
+            background: #9e9e9e;
+        }
+
+        /* ===== 提示信息 ===== */
+        .msg-list {
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .msg {
+            font-size: 12.5px;
+            line-height: 1.6;
+            border-radius: 8px;
+            padding: 7px 12px;
+            border-left: 3px solid;
+        }
+
+        .msg.err {
+            color: #8a1c1c;
+            background: #fdeaea;
+            border-color: #d32f2f;
+        }
+
+        .msg.warn {
+            color: #8a5200;
+            background: #fdf3e2;
+            border-color: #ef9a3f;
+        }
+
+        .msg.ok {
+            color: #1b5e20;
+            background: #e8f5e9;
+            border-color: #43a047;
+        }
+
+        .msg.info {
+            color: #33415c;
+            background: #eef2f8;
+            border-color: #90a4ae;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .empty {
+            font-size: 13px;
+            color: #8a8a9a;
+            padding: 8px 0;
+        }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 12px 10px 40px;
+                background-size: cover;
+            }
+            h1 {
+                font-size: 20px;
+            }
+            .card {
+                padding: 14px;
+                border-radius: 14px;
+            }
+            .field input,
+            .field select {
+                width: 100%;
+            }
+            .field {
+                flex: 1 1 140px;
+            }
+            table.grid {
+                font-size: 12px;
+            }
+            table.grid th,
+            table.grid td {
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <div class="top-bar">
+            <h1>🏀 苍穹杯 · 抽签名单生成器</h1>
+            <div class="subtitle">上传原始报名表 → 自动判定队长与号码 → 导出可直接导入抽签页的名单</div>
+            <div class="nav-links">
+                <a href="0-抽签队长.html">0 · 队长抽签</a>
+                <a href="1.1-队长首轮抽签.html">1.1 · 首轮签</a>
+                <a href="1.2-队长次轮抽签.html">1.2 · 次轮签</a>
+                <a href="2-小组赛抽签.html">2 · 小组赛</a>
+            </div>
+        </div>
+
+        <!-- ========== 1. 报名表 ========== -->
+        <div class="card">
+            <h2><span class="step">1</span>上传报名表</h2>
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="rosterFile" accept=".xlsx,.xls,.csv">
+                <div class="dz-main">📂 点击或拖拽上传报名表</div>
+                <div class="dz-hint">
+                    需要 4 列（列名可模糊匹配）：<b>姓名</b> / <b>带队分</b> /
+                    <b>是否当过队长</b> / <b>是否新人</b><br>
+                    没有模板？点右下角「下载报名模板」。
+                </div>
+                <div class="file-name hidden" id="fileName"></div>
+            </div>
+            <div class="btn-row">
+                <button class="btn ghost" id="btnTemplate" type="button">⬇️ 下载报名模板</button>
+            </div>
+        </div>
+
+        <!-- ========== 2. 规则参数 ========== -->
+        <div class="card">
+            <h2><span class="step">2</span>规则参数</h2>
+            <div class="params">
+                <div class="field">
+                    <label for="inpSort">届号</label>
+                    <input type="number" id="inpSort" value="43" min="1" step="1">
+                    <span class="tip">导出文件名与 sort 列</span>
+                </div>
+                <div class="field">
+                    <label for="inpTeams">队伍数</label>
+                    <input type="number" id="inpTeams" value="8" min="2" step="1">
+                    <span class="tip">3v3 每队 3 人</span>
+                </div>
+                <div class="field">
+                    <label for="inpCapRatio">队长比例</label>
+                    <input type="number" id="inpCapRatio" value="0.75" min="0.1" max="1" step="0.05">
+                    <span class="tip">队长数 = 队伍数 × 比例（四舍五入）</span>
+                </div>
+                <div class="field">
+                    <label for="inpLotteryRatio">乐透比例</label>
+                    <input type="number" id="inpLotteryRatio" value="0.5" min="0" max="1" step="0.05">
+                    <span class="tip">乐透区 = 队伍数 × 比例（四舍五入）</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 3. 计算结果 ========== -->
+        <div class="card" id="cardResult">
+            <h2><span class="step">3</span>自动判定结果</h2>
+            <div id="resultBody">
+                <div class="empty">上传报名表后自动计算。</div>
+            </div>
+        </div>
+
+        <!-- ========== 4. 新队长确认 ========== -->
+        <div class="card hidden" id="cardNewCaptain">
+            <h2><span class="step">4</span>补选队长确认</h2>
+            <div class="msg info" id="newCaptainHint" style="margin-top:0"></div>
+            <div class="btn-row" style="margin-top:12px">
+                <div class="field">
+                    <label for="selNew1">新队长 1</label>
+                    <select id="selNew1"></select>
+                </div>
+                <div class="field">
+                    <label for="selNew2">新队长 2</label>
+                    <select id="selNew2"></select>
+                </div>
+                <button class="btn ghost" id="btnReadDraw" type="button">🔗 读取 0 页抽签结果</button>
+            </div>
+        </div>
+
+        <!-- ========== 5. 导出 ========== -->
+        <div class="card hidden" id="cardExport">
+            <h2><span class="step">5</span>导出名单</h2>
+            <div id="exportMsg" class="msg-list"></div>
+            <div class="btn-row">
+                <button class="btn ghost" id="btnExportPool" type="button">⬇️ 导出队长抽签表（用于 0 页）</button>
+                <button class="btn" id="btnExport" type="button">⬇️ 导出完整名单（用于 1.1 / 1.2）</button>
+            </div>
+            <div class="msg info" style="margin-top:12px">
+                导出后依次导入：0 页（队长抽签）→ 1.1 页（首轮抽签）→ 1.2 页（次轮抽签）→ 2 页（小组赛）。格式与手工整理的表完全一致。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            /* ---------- 表头识别规则 ----------
+               只做「包含」匹配,顺序从上到下,先命中的先占位。
+               报名表列顺序随意、带不带单位后缀都能认。 */
+            var HEADER_RULES = [{
+                key: 'everCaptain',
+                re: /(是否当过队长|是否担任过队长|是否老队长|当过队长|队长经历|是否队长|老队长)/
+            }, {
+                key: 'isNewcomer',
+                re: /(是否新人|是否新秀|首次参赛|是否新|新人|新秀)/
+            }, {
+                key: 'score',
+                re: /(带队分|带队积分|积分|评分|分数)/
+            }, {
+                key: 'name',
+                re: /(姓名|球员|名字|昵称|队员|选手|参赛者)/
+            }];
+
+            var state = {
+                roster: [],
+                plan: null,
+                fileName: '',
+                columns: null
+            };
+
+            var $ = function(id) { return document.getElementById(id); };
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function truthy(v) {
+                var s = String(v == null ? '' : v).trim().toLowerCase();
+                return s === '是' || s === '1' || s === 'true' || s === 'y' || s === 'yes' ||
+                    s === '√' || s === '✓' || s === '有' || s === '当过' || s === '对';
+            }
+
+            function num(v) {
+                if (v === '' || v == null) return null;
+                var n = Number(String(v).replace(/[^\d.\-]/g, ''));
+                return isNaN(n) ? null : n;
+            }
+
+            /* ---------- 读取报名表 ---------- */
+            function parseWorkbook(wb) {
+                var rows = [];
+                var mapSeen = null;
+
+                Object.keys(wb.Sheets).forEach(function(sheetName) {
+                    var sheet = wb.Sheets[sheetName];
+                    var matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
+                    var headerRow = -1;
+                    var map = null;
+
+                    // 在前 15 行里找命中列最多的那行当表头
+                    for (var r = 0; r < Math.min(matrix.length, 15); r++) {
+                        var candidate = {};
+                        var hits = 0;
+                        matrix[r].forEach(function(cell, ci) {
+                            var text = String(cell == null ? '' : cell).replace(/\s/g, '');
+                            if (!text) return;
+                            for (var i = 0; i < HEADER_RULES.length; i++) {
+                                var rule = HEADER_RULES[i];
+                                if (candidate[rule.key] !== undefined) continue;
+                                if (rule.re.test(text)) {
+                                    candidate[rule.key] = ci;
+                                    hits++;
+                                    break;
+                                }
+                            }
+                        });
+                        if (candidate.name !== undefined && hits >= 2 && hits > (map ? Object.keys(map).length : 0)) {
+                            headerRow = r;
+                            map = candidate;
+                        }
+                    }
+                    if (headerRow < 0 || map.name === undefined) return;
+                    if (!mapSeen) mapSeen = map;
+
+                    for (var i = headerRow + 1; i < matrix.length; i++) {
+                        var line = matrix[i];
+                        var name = String(line[map.name] == null ? '' : line[map.name]).trim();
+                        if (!name) continue;
+                        // 跳过「人数统计」之类的说明行
+                        if (/^(合计|总计|人数|备注|说明|注)/.test(name)) continue;
+                        rows.push({
+                            name: name,
+                            score: num(map.score !== undefined ? line[map.score] : ''),
+                            everCaptain: map.everCaptain !== undefined ? truthy(line[map.everCaptain]) : false,
+                            isNewcomer: map.isNewcomer !== undefined ? truthy(line[map.isNewcomer]) : false,
+                            order: rows.length
+                        });
+                    }
+                });
+
+                return { rows: rows, map: mapSeen };
+            }            /* ---------- 计算 ---------- */
+            function computePlan() {
+                var roster = state.roster;
+                var teams = Math.max(2, parseInt($('inpTeams').value, 10) || 8);
+                var capRatio = parseFloat($('inpCapRatio').value) || 0.75;
+                var lotteryRatio = parseFloat($('inpLotteryRatio').value) || 0.5;
+
+                var captainCount = Math.round(teams * capRatio);
+                var lotteryCount = Math.min(captainCount, Math.round(teams * lotteryRatio));
+                var newCaptainCount = Math.max(0, teams - captainCount);
+
+                // 带队分降序;并列按报名顺序(稳定排序)
+                var ranked = roster.slice().sort(function(a, b) {
+                    var sa = a.score == null ? -Infinity : a.score;
+                    var sb = b.score == null ? -Infinity : b.score;
+                    if (sb !== sa) return sb - sa;
+                    return a.order - b.order;
+                });
+
+                var captains = ranked.slice(0, captainCount);
+                var topCaptains = captains.slice(0, Math.max(0, captainCount - lotteryCount));
+                var lotteryCaptains = captains.slice(topCaptains.length);
+
+                var captainNames = captains.map(function(p) { return p.name; });
+                var pool = roster.filter(function(p) {
+                    return captainNames.indexOf(p.name) === -1 && !p.everCaptain && !p.isNewcomer;
+                });
+
+                return {
+                    teams: teams,
+                    captainCount: captainCount,
+                    lotteryCount: lotteryCount,
+                    newCaptainCount: newCaptainCount,
+                    ranked: ranked,
+                    captains: captains,
+                    topCaptains: topCaptains,
+                    lotteryCaptains: lotteryCaptains,
+                    pool: pool,
+                    seated: teams * 3,
+                    registered: roster.length,
+                    newcomers: roster.filter(function(p) { return p.isNewcomer; }).length
+                };
+            }
+
+            /* ---------- 渲染 ---------- */
+            function renderPlan() {
+                var plan = state.plan;
+                var box = $('resultBody');
+                if (!plan || !plan.registered) {
+                    box.innerHTML = '<div class="empty">上传报名表后自动计算。</div>';
+                    $('cardNewCaptain').classList.add('hidden');
+                    $('cardExport').classList.add('hidden');
+                    return;
+                }
+
+                var quit = plan.registered - plan.seated;
+                var chips = [
+                    ['总报名', plan.registered, ''],
+                    ['上场名额', plan.seated, ''],
+                    ['落选', quit > 0 ? quit : 0, quit > 0 ? 'warn' : ''],
+                    ['队长总数', plan.teams, ''],
+                    ['按分队长', plan.captainCount, ''],
+                    ['补选队长', plan.newCaptainCount, ''],
+                    ['乐透区', plan.lotteryCount, ''],
+                    ['首次参赛', plan.newcomers, '']
+                ];
+                var html = '<div class="chips">' + chips.map(function(c) {
+                    return '<span class="chip ' + c[2] + '">' + c[0] + ' <b>' + c[1] + '</b></span>';
+                }).join('') + '</div>';
+
+                // 号码组
+                var tokens = buildTokens(plan);
+                html += '<table class="grid"><tr><th>分组</th><th>队长</th><th>带队分</th><th>号码数</th><th>号码</th></tr>';
+                tokens.groups.forEach(function(g) {
+                    html += '<tr><td><span class="badge-group ' + g.cls + '">' + esc(g.label) + '</span></td>' +
+                        '<td>' + esc(g.captain.name) + '</td>' +
+                        '<td class="num">' + (g.captain.score == null ? '—' : g.captain.score) + '</td>' +
+                        '<td class="num">' + g.balls + '</td>' +
+                        '<td class="mono">' + esc(g.tokens.join('  ')) + '</td></tr>';
+                });
+                html += '</table>';
+
+                // 候选池
+                html += '<h2 style="margin-top:16px;font-size:14px;color:#7a5d0a;">🎯 队长补选候选池（未当过队长且非新人）：' +
+                    plan.pool.length + ' 人</h2>';
+                html += plan.pool.length ?
+                    '<div class="mono" style="margin-top:6px">' + plan.pool.map(function(p) { return esc(p.name); }).join('  ·  ') + '</div>' :
+                    '<div class="empty">没有符合条件的候选（可能是「是否当过队长」列没填对）。</div>';
+
+                box.innerHTML = html;
+
+                renderNewCaptainSelectors(plan);
+                $('cardNewCaptain').classList.remove('hidden');
+                $('cardExport').classList.remove('hidden');
+                validateAndRenderExport();
+            }
+
+            /* ---------- 号码 token ---------- */
+            function buildTokens(plan) {
+                var groups = [];
+                var g = 0;
+                plan.lotteryCaptains.forEach(function(p) {
+                    g++;
+                    var list = [];
+                    for (var k = 1; k <= 3; k++) list.push(p.name + g + '-' + k);
+                    groups.push({ label: '乐透 #' + g, cls: 'g-lottery', captain: p, balls: 3, tokens: list, group: g });
+                });
+                getNewCaptains(plan).forEach(function(p) {
+                    g++;
+                    var list = [];
+                    for (var k = 1; k <= 2; k++) list.push(p.name + g + '-' + k);
+                    groups.push({ label: '补选 #' + g, cls: 'g-new', captain: p, balls: 2, tokens: list, group: g });
+                });
+                plan.topCaptains.forEach(function(p) {
+                    g++;
+                    groups.push({ label: '高分 #' + g, cls: 'g-top', captain: p, balls: 1, tokens: [p.name + g], group: g });
+                });
+                return { groups: groups };
+            }
+
+            function getNewCaptains(plan) {
+                var a = $('selNew1');
+                var b = $('selNew2');
+                var picked = [];
+                [a, b].forEach(function(sel) {
+                    var v = sel && sel.value;
+                    if (v) {
+                        var hit = plan.pool.filter(function(p) { return p.name === v; })[0];
+                        if (hit && picked.indexOf(hit) === -1) picked.push(hit);
+                    }
+                });
+                return picked.slice(0, plan.newCaptainCount);
+            }
+
+            function renderNewCaptainSelectors(plan) {
+                var total = plan.newCaptainCount;
+                var selects = [$('selNew1'), $('selNew2')];
+                selects.forEach(function(sel, idx) {
+                    if (!sel) return;
+                    if (idx >= total) {
+                        sel.parentNode.classList.add('hidden');
+                        return;
+                    }
+                    sel.parentNode.classList.remove('hidden');
+                    var current = sel.value;
+                    sel.innerHTML = '<option value="">— 选择 —</option>' + plan.pool.map(function(p) {
+                        return '<option value="' + esc(p.name) + '">' + esc(p.name) + '</option>';
+                    }).join('');
+                    if (plan.pool.some(function(p) { return p.name === current; })) sel.value = current;
+                });
+                if (total > 2) {
+                    $('newCaptainHint').textContent = '本届需要补选 ' + total + ' 位队长，当前页面只支持选 2 位，请检查队长比例设置。';
+                } else {
+                    $('newCaptainHint').textContent = '请从候选池中确认 ' + total +
+                        ' 位新队长（建议直接在 0 页抽签，抽完后点「读取 0 页抽签结果」，取前 ' + total + ' 名）。';
+                }
+            }
+
+            /* ---------- 校验 ---------- */
+            function validate(plan, newCaptains) {
+                var msgs = [];
+                if (!plan.registered) msgs.push({ t: 'err', m: '报名表为空，或没有识别到「姓名」列。' });
+
+                var dup = {};
+                var dups = [];
+                state.roster.forEach(function(p) {
+                    if (dup[p.name]) { if (dups.indexOf(p.name) < 0) dups.push(p.name); }
+                    dup[p.name] = true;
+                });
+                if (dups.length) msgs.push({ t: 'warn', m: '报名表里有重复姓名：' + dups.join('、') + '（只会按同一个人计算，请核对）' });
+
+                var cols = state.columns || {};
+                if (cols.score === undefined) msgs.push({ t: 'err', m: '没有识别到「带队分」列，无法排出队长。' });
+                if (cols.everCaptain === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否当过队长」列，补选池会按「所有人都没当过队长」处理，请确认。' });
+                if (cols.isNewcomer === undefined) msgs.push({ t: 'warn', m: '没有识别到「是否新人」列，新人不会被排除在补选池外。' });
+
+                var noScore = plan.captains.filter(function(p) { return p.score == null; });
+                if (noScore.length) msgs.push({ t: 'err', m: '以下队长的带队分为空，无法排序：' + noScore.map(function(p) { return p.name; }).join('、') });
+
+                if (plan.captains.length < plan.captainCount) {
+                    msgs.push({ t: 'err', m: '报名人数不足，无法选出 ' + plan.captainCount + ' 位队长。' });
+                }
+                if (plan.pool.length < plan.newCaptainCount) {
+                    msgs.push({
+                        t: 'err',
+                        m: '补选候选只有 ' + plan.pool.length + ' 人，少于需要的 ' + plan.newCaptainCount +
+                            ' 人。请检查「是否当过队长」「是否新人」两列是否填反。'
+                    });
+                }
+                if (plan.newCaptainCount > 0) {
+                    if (newCaptains.length < plan.newCaptainCount) {
+                        msgs.push({ t: 'warn', m: '还没选够 ' + plan.newCaptainCount + ' 位补选队长，现在只能导出「队长抽签表」；选完才能导出完整名单。' });
+                    }
+                }
+                var quit = plan.registered - plan.seated;
+                if (quit > 0) msgs.push({ t: 'info', m: '本届报名 ' + plan.registered + ' 人、上场名额 ' + plan.seated + ' 个，将有 ' + quit + ' 人落选（落选不参与抽签名单）。' });
+                if (quit < 0) msgs.push({ t: 'warn', m: '报名人数比上场名额少 ' + (-quit) + ' 人，队伍数可能设置错了。' });
+
+                return msgs;
+            }
+
+            function validateAndRenderExport() {
+                var plan = state.plan;
+                if (!plan) return;
+                var newCaptains = getNewCaptains(plan);
+                var msgs = validate(plan, newCaptains);
+                var hasErr = msgs.some(function(m) { return m.t === 'err'; });
+                $('exportMsg').innerHTML = msgs.map(function(m) {
+                    return '<div class="msg ' + m.t + '">' + esc(m.m) + '</div>';
+                }).join('');
+                var poolReady = !hasErr && plan.pool.length >= plan.newCaptainCount;
+                $('btnExport').disabled = poolReady ? (newCaptains.length < plan.newCaptainCount) : true;
+                $('btnExportPool').disabled = hasErr || plan.pool.length === 0;
+            }
+
+            /* ---------- 导出 ---------- */
+            function buildWorkbook() {
+                var plan = state.plan;
+                var sort = parseInt($('inpSort').value, 10) || 43;
+                var tokenInfo = buildTokens(plan);
+
+                var firstRound = [];
+                tokenInfo.groups.forEach(function(g) { firstRound = firstRound.concat(g.tokens); });
+                var secondRound = plan.lotteryCaptains.concat(getNewCaptains(plan)).concat(plan.topCaptains)
+                    .map(function(p) { return p.name; });
+                var captainDraw = plan.pool.map(function(p) { return p.name; });
+
+                var rows = [];
+                rows.push(['sort', 'NO.', '队长抽签', '首轮抽签', '次轮抽签']);
+                var maxLen = Math.max(captainDraw.length, firstRound.length, secondRound.length);
+                for (var i = 0; i < maxLen; i++) {
+                    rows.push([
+                        i === 0 ? sort : '',
+                        i + 1,
+                        captainDraw[i] || '',
+                        firstRound[i] || '',
+                        secondRound[i] || ''
+                    ]);
+                }
+                var ws = XLSX.utils.aoa_to_sheet(rows);
+                ws['!cols'] = [{ wch: 6 }, { wch: 6 }, { wch: 14 }, { wch: 18 }, { wch: 14 }];
+
+                // 第二张表:号码分配明细 + 人数统计(供人工核对,抽签页按列名读取,不受影响)
+                var detailRows = [
+                    ['分组', '队长', '带队分', '号码数', '号码']
+                ];
+                tokenInfo.groups.forEach(function(g) {
+                    detailRows.push([g.label, g.captain.name, g.captain.score == null ? '' : g.captain.score,
+                        g.balls, g.tokens.join(',')
+                    ]);
+                });
+                detailRows.push([]);
+                detailRows.push(['人数统计', '人数']);
+                detailRows.push(['参加队长抽签', captainDraw.length]);
+                detailRows.push(['当届已确定队长', plan.teams]);
+                detailRows.push(['当届已确定选秀区', plan.lotteryCount]);
+                detailRows.push(['首次参赛', plan.newcomers]);
+                detailRows.push(['总报名人数', plan.registered]);
+                detailRows.push(['落选人数', Math.max(0, plan.registered - plan.seated)]);
+                var ws2 = XLSX.utils.aoa_to_sheet(detailRows);
+                ws2['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 40 }];
+
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '签位名单');
+                XLSX.utils.book_append_sheet(wb, ws2, '号码分配');
+                return { wb: wb, sort: sort };
+            }
+
+            function exportList() {
+                var plan = state.plan;
+                if (getNewCaptains(plan).length < plan.newCaptainCount) return;
+                var out = buildWorkbook();
+                XLSX.writeFile(out.wb, 'S' + out.sort + '抽签名单.xlsx');
+            }
+
+            /* 只导出 12 人候选池:供 0 页先抽签,抽完再回来选人、导出完整名单 */
+            function exportPool() {
+                var plan = state.plan;
+                var sort = parseInt($('inpSort').value, 10) || 43;
+                var rows = [
+                    ['sort', 'NO.', '队长抽签']
+                ];
+                plan.pool.forEach(function(p, i) {
+                    rows.push([i === 0 ? sort : '', i + 1, p.name]);
+                });
+                var ws = XLSX.utils.aoa_to_sheet(rows);
+                ws['!cols'] = [{ wch: 6 }, { wch: 6 }, { wch: 14 }];
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '签位名单');
+                XLSX.writeFile(wb, 'S' + sort + '队长抽签表.xlsx');
+            }
+
+            function downloadTemplate() {
+                var rows = [
+                    ['姓名', '带队分', '是否当过队长', '是否新人'],
+                    ['', '', '', '']
+                ];
+                var ws = XLSX.utils.aoa_to_sheet(rows);
+                ws['!cols'] = [{ wch: 16 }, { wch: 10 }, { wch: 16 }, { wch: 12 }];
+
+                var tips = [
+                    ['报名表填写说明'],
+                    ['列名', '说明'],
+                    ['姓名', '必填。与抽签页显示的名字一致（可用昵称）。'],
+                    ['带队分', '必填。数字，用于排出队长；并列时按表格里靠前的人优先。'],
+                    ['是否当过队长', '必填。填「是/否」或「1/0」。填「是」的人不会进入补选候选池。'],
+                    ['是否新人', '必填。填「是/否」或「1/0」。新人不会进入补选候选池。'],
+                    ['注意', '一行一个人，不要合并单元格；多余的说明行请留在其它 sheet。'],
+                    ['届号/队伍数', '不在报名表里填，在本页面「规则参数」里设置。']
+                ];
+                var ws2 = XLSX.utils.aoa_to_sheet(tips);
+                ws2['!cols'] = [{ wch: 16 }, { wch: 62 }];
+
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '报名表');
+                XLSX.utils.book_append_sheet(wb, ws2, '填写说明');
+                XLSX.writeFile(wb, '苍穹杯报名表模板.xlsx');
+            }
+
+            /* ---------- 0 页结果回读 ---------- */
+            function readZeroPageDraw() {
+                if (!state.plan) return;
+                var raw = null;
+                try { raw = localStorage.getItem('captainDrawSelected'); } catch (e) { /* ignore */ }
+                var list = [];
+                try { list = raw ? JSON.parse(raw) : []; } catch (e) { list = []; }
+                if (!Array.isArray(list) || !list.length) {
+                    alert('⚠️ 没有读到 0 页的抽签结果。\n请先在「0 · 队长抽签」页完成抽签（不要刷新 0 页），再回来点这里。');
+                    return;
+                }
+                var picked = list.filter(function(n) {
+                    return state.plan.pool.some(function(p) { return p.name === n; });
+                }).slice(0, state.plan.newCaptainCount);
+                if (picked.length < state.plan.newCaptainCount) {
+                    alert('⚠️ 0 页结果里只匹配到 ' + picked.length + ' 位候选池成员，请手动选择。');
+                }
+                var selects = [$('selNew1'), $('selNew2')];
+                picked.forEach(function(n, i) { if (selects[i]) selects[i].value = n; });
+                renderPlan();
+            }
+
+            /* ---------- 文件读取 ---------- */
+            function handleFile(file) {
+                if (!file) return;
+                var lower = file.name.toLowerCase();
+                if (!/\.(xlsx|xls|csv)$/.test(lower)) {
+                    alert('⚠️ 请上传 .xlsx / .xls / .csv 文件');
+                    return;
+                }
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                        var parsed = parseWorkbook(wb);
+                        if (!parsed.rows.length) {
+                            alert('⚠️ 没有识别到报名数据。\n请确认表格里有「姓名」「带队分」「是否当过队长」「是否新人」这四列（列名可以带后缀）。');
+                            return;
+                        }
+                        state.roster = parsed.rows;
+                        state.columns = parsed.map;
+                        state.fileName = file.name;
+                        $('fileName').textContent = '✅ 已读取：' + file.name + '（' + parsed.rows.length + ' 行）';
+                        $('fileName').classList.remove('hidden');
+                        state.plan = computePlan();
+                        renderPlan();
+                        // 默认勾选:若 0 页已有结果则自动带入
+                        autoFillFromZeroPage();
+                    } catch (err) {
+                        alert('⚠️ 解析失败：' + err.message);
+                        console.error(err);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+
+            function autoFillFromZeroPage() {
+                var raw = null;
+                try { raw = localStorage.getItem('captainDrawSelected'); } catch (e) { return; }
+                var list = [];
+                try { list = raw ? JSON.parse(raw) : []; } catch (e) { return; }
+                if (!state.plan || !Array.isArray(list) || !list.length) return;
+                var selects = [$('selNew1'), $('selNew2')];
+                list.filter(function(n) {
+                    return state.plan.pool.some(function(p) { return p.name === n; });
+                }).slice(0, state.plan.newCaptainCount).forEach(function(n, i) {
+                    if (selects[i]) selects[i].value = n;
+                });
+                renderPlan();
+            }
+
+            /* ---------- 事件 ---------- */
+            $('dropZone').addEventListener('click', function() { $('rosterFile').click(); });
+            $('rosterFile').addEventListener('change', function(e) {
+                handleFile(e.target.files[0]);
+                this.value = '';
+            });
+            ['dragenter', 'dragover'].forEach(function(t) {
+                $('dropZone').addEventListener(t, function(e) {
+                    e.preventDefault();
+                    this.classList.add('dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function(t) {
+                $('dropZone').addEventListener(t, function(e) {
+                    e.preventDefault();
+                    if (t === 'drop') handleFile(e.dataTransfer.files[0]);
+                    this.classList.remove('dragover');
+                });
+            });
+
+            $('btnTemplate').addEventListener('click', downloadTemplate);
+            $('btnReadDraw').addEventListener('click', readZeroPageDraw);
+            $('btnExport').addEventListener('click', exportList);
+            $('btnExportPool').addEventListener('click', exportPool);
+
+            ['inpTeams', 'inpCapRatio', 'inpLotteryRatio', 'inpSort'].forEach(function(id) {
+                $(id).addEventListener('change', function() {
+                    if (!state.roster.length) return;
+                    state.plan = computePlan();
+                    renderPlan();
+                });
+            });
+            ['selNew1', 'selNew2'].forEach(function(id) {
+                $(id).addEventListener('change', renderPlan);
+            });
+
+            console.log('✅ 抽签名单生成器已加载');
+        })();
+    </script>
+</body>
+
+</html>
