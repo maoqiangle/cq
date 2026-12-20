@@ -206,11 +206,30 @@
         sync();
     }
 
+    /* ---------- 6. 数据中心「更多筛选」折叠 ----------
+       手机端筛选区默认收起高级条件与球员多选,只留快捷 chip 与届次。
+       这里只切换显示状态,不碰任何筛选条件与判定逻辑;
+       桌面端按钮是 display:none,所以宽屏上这段不会产生任何效果。 */
+    function bindFilterMore() {
+        var btn = document.getElementById('filterMore');
+        var bar = document.getElementById('filterBar');
+        if (!btn || !bar) return;
+        var label = btn.querySelector('.fm-text');
+        btn.addEventListener('click', function() {
+            var open = bar.classList.contains('filters-open') === false;
+            bar.classList.toggle('filters-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.setAttribute('aria-label', open ? '收起更多筛选' : '展开更多筛选');
+            if (label) label.textContent = open ? '收起筛选' : '更多筛选';
+        });
+    }
+
     function boot() {
         measure();
         syncHScrollHint();
         bindModalLock();
         bindNavDrawer();
+        bindFilterMore();
         /* 滚动高亮:桌面/移动都要,补回 app.js 丢失的 bindNavActive 效果 */
         bindScrollSpy();
         /* 抽屉展开时锁背景滚动。CSS 规则限制在 ≤768px,宽屏挂 class 也无副作用 */

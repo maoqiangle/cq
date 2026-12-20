@@ -136,28 +136,33 @@
                     <option value="">全部届次</option>
                 </select>
             </div>
-            <div class="filter-group">
+            <div class="filter-group filter-adv">
                 <label class="filter-label">出场数</label>
                 <input id="filterAppMin" class="filter-input filter-input-xs" type="number" min="0" placeholder="最小">
                 <span class="filter-dash">-</span>
                 <input id="filterAppMax" class="filter-input filter-input-xs" type="number" min="0" placeholder="最大">
             </div>
-            <div class="filter-group">
+            <div class="filter-group filter-adv">
                 <label class="filter-label">场均得分</label>
                 <input id="filterAvgMin" class="filter-input filter-input-xs" type="number" min="0" step="0.1" placeholder="最小">
                 <span class="filter-dash">-</span>
                 <input id="filterAvgMax" class="filter-input filter-input-xs" type="number" min="0" step="0.1" placeholder="最大">
             </div>
-            <div class="filter-group">
+            <div class="filter-group filter-adv">
                 <label class="filter-label">总命中率</label>
                 <input id="filterFgpctMin" class="filter-input filter-input-xs" type="number" min="0" max="100" step="0.1" placeholder="≥">
                 <span class="filter-dash">%</span>
             </div>
-            <div class="filter-group filter-search">
+            <div class="filter-group filter-search filter-adv">
                 <label class="filter-label">搜索</label>
                 <input id="filterKeyword" class="filter-input" type="text" placeholder="球员名 / 届次 / 赛事…" autocomplete="off">
                 <button id="btnClearFilter" class="btn-clear" title="清空所有筛选">✕</button>
             </div>
+            <!-- 手机端折叠开关:桌面端全部平铺,该按钮 display:none 不出现。
+                 只做显隐切换,不参与任何筛选判定逻辑。 -->
+            <button id="filterMore" class="filter-more" type="button" aria-expanded="false" aria-label="展开更多筛选">
+                <span class="fm-text">更多筛选</span><span class="fm-ico" aria-hidden="true">▾</span>
+            </button>
         </div>
 
         <!-- 球员多选(折叠面板) -->

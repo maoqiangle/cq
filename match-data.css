@@ -5003,6 +5003,11 @@ input:focus-visible,
     color: var(--text-dim);
 }
 
+/* 「更多筛选」折叠开关:桌面端筛选全部平铺,不需要这个按钮(仅手机端显示) */
+.filter-more {
+    display: none;
+}
+
 /* 口径说明:从「黄色竖条提示框」降级为一行安静注释 */
 .filter-hint {
     margin-top: 0;
