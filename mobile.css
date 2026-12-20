@@ -813,6 +813,13 @@ body.modal-open {
         padding: 12px 14px;
         gap: 10px;
     }
+    /* 移动端不承担导入/导出/清空数据的职责(这些操作在桌面端完成),
+       三个入口整体隐藏,结果栏只保留「共 X 名球员」的说明。
+       导入弹窗(#importModal)入口随之不可达,无需另做处理。 */
+    .data-nav .nav-import,
+    .result-bar .btn-export {
+        display: none;
+    }
     .result-actions {
         flex-wrap: wrap;
         gap: 8px;
