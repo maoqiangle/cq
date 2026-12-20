@@ -203,6 +203,69 @@
             font: 0.875em/1.5em"黑体", "PTSans", "Arial", sans-serif;
             font-size: 30px;
         }
+
+        /* 手机端(≤768px)适配:原版是 40px nowrap 标题 + 340px 固定宽右栏 + float 排版,
+           375px 视口下横向溢出 95px;而 draw.html 里的 iframe 是 scrolling="no",
+           溢出的部分既看不到也滑不到 → 只在窄屏收窄布局,桌面/平板视觉完全不变。 */
+        @media (max-width: 768px) {
+            #h1-title {
+                font-size: 17px;
+                letter-spacing: 0.04em;
+                white-space: normal;
+                line-height: 1.5;
+                padding: 0 10px;
+            }
+
+            .wrapDiv {
+                flex-direction: column;
+                height: auto;
+                padding: 0 10px;
+                gap: 10px;
+            }
+
+            .selectedName {
+                width: 100%;
+                margin-left: 0;
+                float: none;
+            }
+
+            h1,
+            .selectedName h1 {
+                font-size: 22px;
+            }
+
+            h3 {
+                float: none;
+                font-size: 16px;
+                text-align: left;
+            }
+
+            .leftBox {
+                font-size: 100%;
+            }
+
+            #span {
+                display: none;
+            }
+
+            /* 原本 absolute 定位在 bottom:5%,矮 iframe 里会盖住内容 */
+            #btn {
+                position: static;
+                transform: none;
+                display: block;
+                margin: 12px auto;
+                width: 140px;
+            }
+
+            /* 对阵图容器固定 500px,叠加标题与按钮后总高 794px,
+               超出 draw.html 里 iframe 的 750px(scrolling="no" 直接被裁掉按钮)
+               → 窄屏改为随内容伸缩 */
+            .ulBox {
+                height: auto;
+                min-height: 160px;
+                max-height: none;
+            }
+        }
     </style>
 </head>
 
