@@ -132,8 +132,13 @@ body.modal-open {
        用 max() 保留原值兜底:env() 为 0 时结果与基础样式一致,
        不支持 env() 的浏览器也会整条丢弃、回退到原值。 */
     .cq-back-top {
-        bottom: max(26px, calc(env(safe-area-inset-bottom) + 20px));
-        right: max(26px, calc(env(safe-area-inset-right) + 20px));
+        /* 基础样式是 38px 宽 + min-height:44px,结果是椭圆;
+           统一成 44x44 的正圆,并略微贴边,减少对数据列的遮挡 */
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        bottom: max(20px, calc(env(safe-area-inset-bottom) + 16px));
+        right: max(14px, calc(env(safe-area-inset-right) + 12px));
     }
     /* ---- 实测漏网的触控目标(上面那份清单没覆盖到的) ----
        探针在 320/375/414px 量到:
@@ -562,6 +567,8 @@ body.modal-open {
         font-size: 12.5px;
         line-height: 1.6;
         max-width: 100%;
+        /* 避免末行只剩一个字的孤字(不支持该属性的浏览器会忽略) */
+        text-wrap: pretty;
     }
     .hero-crest {
         width: 34px;
@@ -616,7 +623,18 @@ body.modal-open {
         font-size: 1.1rem;
     }
     .kpi-trend {
-        font-size: 11px;
+        font-size: 10.5px;
+        line-height: 1.35;
+        /* 趋势行是「图标 + 一句说明」,卡片在 2 列下只有 133px 宽:
+           图标过大或居中对齐都会把说明挤成两行且悬空,改为顶对齐 + 小图标。
+           文案本身有 8~11 字,两行难免 → 用 pretty 避免末行只剩一个字。 */
+        align-items: flex-start;
+        gap: 4px;
+        text-wrap: pretty;
+    }
+    .kpi-trend .kpi-icon {
+        font-size: 12px;
+        line-height: 1.3;
     }
     /* ---- 视图切换 / 筛选条 ---- */
     .tab-bar {
@@ -703,10 +721,16 @@ body.modal-open {
     .filter-more {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         flex: 0 0 auto;
+        /* .filter-row 在手机上每项独占一行,按钮作为弹性项会被拉成整行宽:
+           用 align-self + width:auto 收回胶囊形态 */
+        align-self: flex-start;
+        width: auto;
         height: 36px;
-        padding: 0 14px;
+        min-height: 36px;
+        padding: 0 16px;
         font-size: 12.5px;
         font-weight: 600;
         color: var(--text-secondary);
@@ -750,7 +774,9 @@ body.modal-open {
        口径说明在下方的 .filter-hint 里已完整给出 → 手机上只保留 chip 文字。
        ⚠️ #shortcutChips 是 flex 容器里的 span,默认被 blockify 成 max-content
        的单一弹性项(实测 628px 宽、9 个 chip 全挤在一行且后半截溢出到屏幕外),
-       必须显式给成可换行的 flex 容器,才真正折行。 */
+       必须显式给成可换行的 flex 容器,才真正折行。
+       ⚠️ 全局 button 有 min-height:44px 触控锁,直接把 chip 撑成"药丸球"
+       (宽度只有 42px 时看起来就是个圆),这里压回 34px 的标签形态。 */
     .chip-scope {
         display: none;
     }
@@ -762,11 +788,20 @@ body.modal-open {
         gap: 5px;
     }
     .chip-shortcut {
-        padding: 6px 9px;
+        display: inline-flex;
+        align-items: center;
+        height: 34px;
+        min-height: 34px;
+        padding: 0 12px;
         font-size: 11px;
     }
     .filter-shortcut {
+        align-items: flex-start;
         gap: 5px;
+    }
+    .shortcut-label {
+        /* chip 折成 3 行时,标签默认会垂直居中到中间行,看起来像串行 */
+        padding-top: 9px;
     }
     .af-chip {
         min-height: 34px;
