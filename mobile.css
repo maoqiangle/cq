@@ -498,31 +498,56 @@ body.modal-open {
 
 @media (max-width: 768px) {
     .data-nav {
+        /* 导航右侧的「导入」在手机上已隐藏,space-between 会把标题顶到左半屏、
+           右侧留一大块空白。改为:logo 绝对定位贴左,标题在整条导航里真正居中。 */
+        position: relative;
+        justify-content: center;
+        /* 上面「触控目标 44px」那段为了不让按钮被裁,把导航设成 flex-start;
+           现在右侧按钮已隐藏、logo 改为绝对定位,标题应当垂直居中 */
+        align-items: center;
         padding: 8px 12px;
         gap: 8px;
         /* 供 JS 实测高度,写入 --header-offset(表头吸顶偏移) */
-        min-height: 48px;
+        min-height: 52px;
     }
     /* 标题曾被硬裁成「苍穹赛事数据中」(丢「心」)。
        根因不在字号,而在 match-data.css 的 letter-spacing:4px ——
        8 个汉字 + 7 段字距 ≈ 32px,375px 视口下需要 170px 而只分到 145px。
        这里把字距归零、让标题吃掉剩余空间,并隐掉与 logo 重复的「苍穹俱乐部」。 */
     .nav-title {
-        font-size: 14px;
+        /* 320px 下 16px 的 8 字标题会被省略号截断(实测 clipped),
+           用 clamp 让极窄屏退到 14px */
+        font-size: clamp(14px, 4.3vw, 16px);
         letter-spacing: 0;
         min-width: 0;
-        flex: 1 1 auto;
+        /* 居中后不再需要拉伸,也不该被 logo 压住:两侧各留 60px 安全区 */
+        flex: 0 1 auto;
+        max-width: calc(100% - 120px);
+        text-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+    .data-nav .nav-title {
+        /* 抵消上面为 44px 按钮补的 7px 上边距(绝对定位 logo 后不再需要) */
+        margin-top: 0;
     }
     /* logo 图 + 「← 返回官网」已表达同一件事,窄屏不再挤占标题宽度 */
     .nav-logo-text {
         display: none;
     }
     .nav-left-cq {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1;
         flex: 0 0 auto;
         gap: 8px;
+    }
+    /* 「← 返回官网」与左侧 logo 同跳 index.html,保留它只会把标题挤偏 */
+    .data-nav .nav-back {
+        display: none;
     }
     .nav-back,
     .nav-import,
@@ -535,6 +560,11 @@ body.modal-open {
     .nav-actions {
         gap: 6px;
         flex: 0 0 auto;
+    }
+    /* 右侧只放了「导入」,手机上已隐藏 → 空容器仍占一个 flex 间隙(gap 8px),
+       会把居中的标题左推 4px(实测 offCenter -4)。整块隐藏后标题精确居中。 */
+    .data-nav .nav-quick-cq {
+        display: none;
     }
     .hero-panel {
         padding: 18px 14px 16px;
